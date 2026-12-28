@@ -26,12 +26,11 @@ const chrome = spawn(CHROME_BIN, [
   '--no-sandbox',
   '--disable-gpu',
   '--disable-dev-shm-usage',
-  '--disable-features=ServiceWorker',
   '--remote-allow-origins=*',
   '--remote-debugging-port=0',
   `--user-data-dir=${profile}`,
   '--window-size=390,844',
-  `${ORIGIN}/#/`,
+  'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -110,22 +109,36 @@ try {
   const targets = await waitFor(async () => {
     const response = await fetch(`http://127.0.0.1:${port}/json/list`);
     const pages = await response.json();
-    return pages.find(page => page.type === 'page' && page.url.startsWith(ORIGIN));
+    return pages.find(page => page.type === 'page');
   }, 'browser page');
 
   cdp = new Cdp(targets.webSocketDebuggerUrl);
   await cdp.send('Runtime.enable');
+  await cdp.send('Page.enable');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const localFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => new URL(input.url || input, location.href).origin === location.origin
+      ? localFetch(input, init) : Promise.reject(new TypeError('Offline fixture'));
+  ` });
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
     deviceScaleFactor: 1,
     mobile: true,
   });
+  // The app reloads on first service-worker takeover. Exercise a settled
+  // navigation as in the activity fixture so the mocks survive the race.
+  await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
+  await waitFor(() => cdp.evaluate(`Boolean(navigator.serviceWorker?.controller)`), 'service worker control');
+  await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
   await waitFor(
-    () => cdp.evaluate(`location.origin === ${JSON.stringify(ORIGIN)} && document.readyState === 'complete'`),
+    () => cdp.evaluate(`location.origin === ${JSON.stringify(ORIGIN)} && document.readyState === 'complete' && !!document.querySelector('.workspace-search')`),
     'initial browser navigation',
   );
   await cdp.evaluate(`(() => {
+    // Selecting a language also refreshes the home workspace's graph.
+    // Arm the delay only for the two graph views under test.
+    document.querySelector('button[data-lang="en"]')?.click();
     const originalFetch = window.fetch.bind(window);
     window.__qaGraphRequests = 0;
     window.__qaConsoleErrors = [];
@@ -136,6 +149,7 @@ try {
     };
     window.fetch = async (...args) => {
       const url = String(args[0]);
+      if (url.includes('/data/synthetic-removed.')) window.__qaRetiredFetch = true;
       if (url.includes('/data/research-index.zh.json')) {
         return new Response('<!DOCTYPE html><title>SPA fallback</title>', {
           status: 200,
@@ -154,10 +168,9 @@ try {
       }
       return originalFetch(...args);
     };
-    document.querySelector('button[data-lang="en"]')?.click();
     location.hash = '#/graph?mode=ontology';
   })()`);
-  await delay(60);
+  await waitFor(() => cdp.evaluate('window.__qaGraphRequests === 1'), 'first graph request');
   await cdp.evaluate(`document.querySelector('button[data-lang="zh"]')?.click()`);
   await waitFor(() => cdp.evaluate(`document.querySelector('.kg h1')?.textContent === '知识图谱'`), 'Chinese graph view');
   await delay(800);
@@ -194,7 +207,7 @@ try {
   const before = await cdp.evaluate(`({ hash: location.hash, length: history.length })`);
   const target = await cdp.evaluate(`(async () => {
     const canvas = document.querySelector('.kg-canvas');
-    window.scrollTo(0, canvas.getBoundingClientRect().top + scrollY + 120);
+    window.scrollTo({ top: canvas.getBoundingClientRect().top + scrollY + 120, behavior: 'instant' });
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const node = [...document.querySelectorAll('.kg-node.ontology')].find(el => {
       const rect = el.querySelector('.kg-node-dot').getBoundingClientRect();
@@ -226,6 +239,10 @@ try {
   const focused = await cdp.evaluate(`({ hash: location.hash, length: history.length })`);
   assert.equal(focused.length, before.length + 1, 'node selection should push history');
   assert.equal(await cdp.evaluate(`document.querySelector('.kg-readiness dt')?.textContent`), '就绪度');
+  // A mobile hit can land on any overlapping node. Only some nodes
+  // carry both the class and marker relationships checked below.
+  await cdp.evaluate(`document.querySelector('.kg-node--acceptanceTest')
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
   const relationKinds = await cdp.evaluate(`
     [...document.querySelectorAll('.kg-relation-kind')].map(el => el.textContent)
   `);
@@ -236,7 +253,7 @@ try {
     `raw relation kinds remain: ${relationKinds}`,
   );
 
-  await cdp.evaluate('history.back()');
+  await cdp.evaluate(`history.go(${before.length} - history.length)`);
   await waitFor(() => cdp.evaluate(`location.hash === ${JSON.stringify(before.hash)}`), 'restored graph URL');
   await waitFor(
     () => cdp.evaluate(`document.querySelector('.kg-mode.active')?.textContent === '方向图'`),
@@ -264,6 +281,10 @@ try {
   })`);
   assert.ok(networkFallback.notice, 'localized network failure should render the language fallback notice');
   assert.deepEqual(networkFallback.errors, [], `network fallback console errors: ${networkFallback.errors}`);
+
+  await cdp.evaluate(`location.hash = '#/read/synthetic-removed'`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.empty a[href="#/tags"]'))`), 'current catalog link');
+  assert.equal(await cdp.evaluate(`Boolean(window.__qaRetiredFetch)`), false, 'do not request retired files');
 
   console.log('[ok] graph race/history/zh/touch and reader HTML fallback browser checks passed.');
 } finally {

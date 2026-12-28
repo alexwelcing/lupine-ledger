@@ -407,6 +407,14 @@ async function renderReader(id, passage = '') {
   window.scrollTo({ top: 0, behavior: 'instant' });
   try {
     const m = await fetchManifest();
+    // A bookmark can predate the reviewed catalog. Never fetch or display
+    // a retired article from a previous deployment's cache.
+    if (!m.articles.some(item => item.id === id)) {
+      VIEW.replaceChildren(el('div', { class: 'empty' },
+        t('reader.outsideCatalog', STATE.settings.lang), ' ',
+        el('a', { href: '#/tags' }, t('tags.title', STATE.settings.lang))));
+      return;
+    }
     // Reviewed passage anchors are pinned to the English source, not translated headings.
     const article = await fetchArticle(id, passage ? 'en' : undefined);
     const cat = m.categories.find(c => c.id === article.category);
@@ -430,7 +438,9 @@ async function renderReader(id, passage = '') {
     const meta = el('div', { class: 'reader-meta' });
     meta.append(el('span', {}, `${article.readMinutes} ${t('reader.meta.read', STATE.settings.lang)}`));
     meta.append(el('span', {}, `${article.words.toLocaleString()} ${t('home.stats.words', STATE.settings.lang)}`));
-    if (article.source) meta.append(el('span', { class: 'tag' }, article.source));
+    if (article.sourceUrl) {
+      meta.append(el('a', { class: 'tag', href: article.sourceUrl }, t('reader.viewSource', STATE.settings.lang)));
+    } else if (article.source) meta.append(el('span', { class: 'tag' }, article.source));
     head.append(meta);
     const snapshot = m.sourceSnapshot;
     const snapshotDate = typeof snapshot?.exportedAt === 'string' && Number.isFinite(Date.parse(snapshot.exportedAt))

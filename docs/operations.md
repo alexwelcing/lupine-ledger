@@ -74,7 +74,31 @@ deployment.
 ## Rollback
 
 Use the Cloudflare Pages deployment history for project `lupine-ledger` to
-restore the reviewed previous production deployment, or revert the release
-commit through the repository workflow. Recheck the public domain, build
+restore a reviewed previous production deployment, or revert the release
+commit through the repository workflow. For the December catalog cutover,
+prefer a checked revert to the 70-article bundle at `1e148fd`. The earlier
+97-article deployment precedes the [catalog pruning](https://github.com/alexwelcing/lupine-rhizo/commit/7806b63f1dd0da1a72494c642a517005cca64b0a)
+and must not be restored. All 70 retained IDs still work. Older bookmarks
+outside the export lead to a current catalog link without loading retired files.
+Recheck the public domain, build
 version, article routes and activity states. Record which deployment is live.
 The producer's immutable activity records are not rewritten by a Library rollback.
+
+## Reproducibility records and production read-back
+
+The [December replay](https://library.lupine.science/#/read/public-replay-2026-12-28)
+links to the seven input files at the upstream commit. Only the approved
+[aggregate](../content/replays/replay-2026-12-28.v1.json) is mirrored. Its
+SHA-256 pin in `scripts/public-replay.mjs` covers the input paths and hashes.
+The verifier and the article have their own source revisions. Preserve these
+distinctions and the original source notices when updating the bundle.
+
+For a release branch under `library/`, CI records the previous public version
+and index hash. On main, the deploy job fingerprints the actual build before
+upload. The separate readback job makes anonymous GET requests to the Library
+domain, checks the Git revision and a digest of the reader shell, indexes,
+corpus, replay, corrections and machine-readable files, then looks for the
+archived draft warning. It never contacts the live activity API. A failed
+read-back after an upload requires checking which revision is live before
+retrying or rolling back. Rebuilding the same commit can change timestamps,
+so use the digest from that deployment's build log.

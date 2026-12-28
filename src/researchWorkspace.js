@@ -35,7 +35,7 @@ export async function renderUniverse(root, { manifest, graph, corpus, onArticleL
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nodeById = new Map(graph.nodes.map(n=>[n.id,n]));
   // Reader-facing entry points first, in this order; everything else keeps manifest order.
-  const PINNED = ['research-index','conjecture-ledger','what-is-an-interatomic-potential','projection-law-in-plain-language','born-screening-re-audit','z1-union-campaign-verdict'];
+  const PINNED = ['research-index','public-replay-2026-12-28','conjecture-ledger','what-is-an-interatomic-potential','projection-law-in-plain-language','born-screening-re-audit','z1-union-campaign-verdict'];
   const pinRank = id => { const i = PINNED.indexOf(id); return i < 0 ? PINNED.length : i; };
   const documents = [...manifest.articles].sort((a,b)=>pinRank(a.id)-pinRank(b.id));
   const label = v => typeof v === 'object' && v ? v.en : v || '';
@@ -143,7 +143,7 @@ export async function renderUniverse(root, { manifest, graph, corpus, onArticleL
   }
   function filter(){
     const q=search.value.trim().toLowerCase();let count=0;
-    for(const a of documents){const el=pieces.get(`card:${a.id}`);const matches=[title(a),a.subtitle,...(a.tags||[])].join(' ').toLowerCase().includes(q);el.hidden=!!state.pieces[`card:${a.id}`]?.hidden||!matches;if(!el.hidden)count++;}
+    for(const a of documents){const el=pieces.get(`card:${a.id}`);const matches=[title(a),label(a.subtitle),a.id,...(a.tags||[])].join(' ').toLowerCase().includes(q);el.hidden=!!state.pieces[`card:${a.id}`]?.hidden||!matches;if(!el.hidden)count++;}
     packTiles();root.querySelector('.field-count').textContent=`${count}`;
     draw();
   }

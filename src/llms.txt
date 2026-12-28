@@ -15,6 +15,17 @@ for each. Evidence before claim.
 - Corrections log: https://lupine.science/corrections/
 - Source: https://github.com/alexwelcing/lupine, https://github.com/alexwelcing/lupine-rhizo, https://github.com/alexwelcing/lupine-ledger
 
+## Replay three published calculations
+
+- Reader https://library.lupine.science/#/read/public-replay-2026-12-28
+- Source links and seven input hashes https://library.lupine.science/data/public-replay-2026-12-28.json
+- Archived aggregate https://library.lupine.science/data/replay-2026-12-28.v1.json
+
+The projected evaluation counts do not establish a speedup or cost saving.
+The adsorption comparisons use DFT references. The historical IMMI draft's
+universality claim is superseded. See the correction at
+https://library.lupine.science/reports/working-papers.html#causal-geometry
+
 ## What the Library contains
 
 - The Research Index and the Hypothesis Ledger: each claim, its result status

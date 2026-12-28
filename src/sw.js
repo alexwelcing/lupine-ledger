@@ -45,6 +45,7 @@ const SHELL_ASSETS = [
   '/assets/media/bluebonnet-chrome.jpg',
   '/assets/media/manifest.json',
   '/data/corpus.json',
+  '/data/replay-2026-12-28.v1.json',
   '/mlipFlywheelView.js',
   '/researchActivity.js',
   '/researchActivityView.js',
@@ -80,11 +81,14 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(SHELL_CACHE);
+      const shell = await caches.open(SHELL_CACHE);
+      const data = await caches.open(DATA_CACHE);
       // Cache assets one-by-one. cache.addAll() aborts the whole install if
       // any single asset fails — that would leave users stuck on a previous
       // service worker, which is the failure mode we are trying to avoid.
       await Promise.all(SHELL_ASSETS.map(async (url) => {
+        // Offline reads look in DATA_CACHE for every /data/ path.
+        const cache = url.startsWith('/data/') ? data : shell;
         try { await cache.add(new Request(url, { cache: 'reload' })); }
         catch (e) { console.warn('[sw] precache miss:', url, e?.message || e); }
       }));

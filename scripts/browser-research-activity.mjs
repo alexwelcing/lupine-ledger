@@ -26,7 +26,6 @@ const chrome = spawn(CHROME_BIN, [
   '--no-sandbox',
   '--disable-gpu',
   '--disable-dev-shm-usage',
-  '--disable-features=ServiceWorker',
   '--remote-allow-origins=*',
   '--remote-debugging-port=0',
   `--user-data-dir=${profile}`,
