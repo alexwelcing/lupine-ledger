@@ -78,3 +78,22 @@ restore the reviewed previous production deployment, or revert the release
 commit through the repository workflow. Recheck the public domain, build
 version, article routes and activity states. Record which deployment is live.
 The producer's immutable activity records are not rewritten by a Library rollback.
+
+## Reproducibility records and production read-back
+
+The [December replay](https://library.lupine.science/#/read/public-replay-2026-12-28)
+links to the seven input files at the upstream commit. Only the approved
+[aggregate](../content/replays/replay-2026-12-28.v1.json) is mirrored. Its
+SHA-256 pin in `scripts/public-replay.mjs` covers the input paths and hashes.
+The verifier and the article have their own source revisions. Preserve these
+distinctions and the original source notices when updating the bundle.
+
+For a release branch under `library/`, CI records the previous public version
+and index hash. On main, the deploy job fingerprints the actual build before
+upload. The separate readback job makes anonymous GET requests to the Library
+domain, checks the Git revision and a digest of the reader shell, indexes,
+corpus, replay, corrections and machine-readable files, then looks for the
+archived draft warning. It never contacts the live activity API. A failed
+read-back after an upload requires checking which revision is live before
+retrying or rolling back. Rebuilding the same commit can change timestamps,
+so use the digest from that deployment's build log.

@@ -430,7 +430,9 @@ async function renderReader(id, passage = '') {
     const meta = el('div', { class: 'reader-meta' });
     meta.append(el('span', {}, `${article.readMinutes} ${t('reader.meta.read', STATE.settings.lang)}`));
     meta.append(el('span', {}, `${article.words.toLocaleString()} ${t('home.stats.words', STATE.settings.lang)}`));
-    if (article.source) meta.append(el('span', { class: 'tag' }, article.source));
+    if (article.sourceUrl) {
+      meta.append(el('a', { class: 'tag', href: article.sourceUrl }, 'View source ↗'));
+    } else if (article.source) meta.append(el('span', { class: 'tag' }, article.source));
     head.append(meta);
     const snapshot = m.sourceSnapshot;
     const snapshotDate = typeof snapshot?.exportedAt === 'string' && Number.isFinite(Date.parse(snapshot.exportedAt))

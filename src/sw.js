@@ -45,6 +45,7 @@ const SHELL_ASSETS = [
   '/assets/media/bluebonnet-chrome.jpg',
   '/assets/media/manifest.json',
   '/data/corpus.json',
+  '/data/replay-2026-12-28.v1.json',
   '/mlipFlywheelView.js',
   '/researchActivity.js',
   '/researchActivityView.js',

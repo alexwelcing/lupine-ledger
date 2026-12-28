@@ -14,6 +14,7 @@ import { writeOntology } from './build-ontology.mjs';
 import { writeKnowledgeGraph } from './build-knowledge-graph.mjs';
 import { writeMachineIndexes } from './generate-indexes.mjs';
 import { loadResearchActivity } from './research-activity-build.mjs';
+import { linkReplay, readReplay, REPLAY_ID, REPLAY_SOURCE, RECORD_NAME } from './public-replay.mjs';
 import { contentSourceSnapshot } from './content-provenance.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,7 @@ function loadContentConfig() {
     }
     return {
       catalog: manifest.catalog,
+      files: new Map(manifest.files.map(file => [file.bundleSource, file])),
       repoRoot: bundleRoot,
       contentVersion: manifest.source?.commit || manifest.generatedAt,
       sourceSnapshot: contentSourceSnapshot(manifest),
@@ -48,6 +50,7 @@ function loadContentConfig() {
 
 const {
   catalog: CATALOG,
+  files: FILES,
   repoRoot: REPO_ROOT,
   contentVersion: CONTENT_VERSION,
   sourceSnapshot: SOURCE_SNAPSHOT,
@@ -121,11 +124,15 @@ function buildSourceToIdMap(catalog) {
 }
 
 const SOURCE_TO_ID = buildSourceToIdMap(CATALOG);
+const HAS_REPLAY = CATALOG.entries.some(e => e.id === REPLAY_ID);
 
 function rewriteInternalLinks(html, sourcePath) {
   const sourceDir = path.dirname(sourcePath || '.');
   return html.replace(/<a\s+([^>]*)href="([^"]*)"([^>]*)>/gi, (match, before, href, after) => {
     const rawHref = href.trim();
+    if (rawHref === REPLAY_SOURCE && HAS_REPLAY) {
+      return `<a ${before}href="#/read/${REPLAY_ID}"${after}>`;
+    }
     if (!rawHref || rawHref.startsWith('#') || /^[a-z][a-z0-9+.-]:/i.test(rawHref)) {
       return match;
     }
@@ -378,6 +385,7 @@ function loadVersion() {
   visit(path.join(ROOT, 'src'));
   hash.update(fs.readFileSync(path.join(ROOT, 'package-lock.json')));
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/build.js')));
+  hash.update(fs.readFileSync(path.join(ROOT, 'scripts/public-replay.mjs')));
   return `${CONTENT_VERSION || 'local'}-${hash.digest('hex').slice(0,12)}`;
 }
 
@@ -392,6 +400,8 @@ function build() {
   const version = loadVersion();
   const articles = [];
   const corpus = [];
+  const replay = HAS_REPLAY ? readReplay() : null;
+  if (replay) fs.writeFileSync(path.join(DATA_DIR, RECORD_NAME), replay.bytes);
 
   function processEntry(entry, lang, sourcePath) {
     const absPath = path.resolve(REPO_ROOT, sourcePath);
@@ -405,7 +415,13 @@ function build() {
     const title = entry.title || extractTitle(md, id);
     const subtitle = entry.subtitle || extractSubtitle(md);
     const { md: mdMath, cells } = extractMath(md);
-    const html = rewriteInternalLinks(renderMathToHtml(marked.parse(mdMath), cells), sourcePath);
+    const rendered = rewriteInternalLinks(renderMathToHtml(marked.parse(mdMath), cells), sourcePath);
+    const html = linkReplay(rendered, id, replay);
+    const file = FILES.get(sourcePath);
+    const sourceUrl = file && SOURCE_SNAPSHOT.source.repo === 'lupine-rhizo' &&
+      SOURCE_SNAPSHOT.source.dirty === false && /^[0-9a-f]{40}$/.test(CONTENT_VERSION)
+      ? 'https://github.com/alexwelcing/lupine-rhizo/blob/' + CONTENT_VERSION + '/' +
+        file.source.split('/').map(encodeURIComponent).join('/') : null;
     const plain = stripTags(html);
     const words = wordCount(plain);
     const toc = headingsToToc(md);
@@ -417,6 +433,9 @@ function build() {
       category: entry.category,
       tags: entry.tags || [],
       source: sourcePath,
+      sourceUrl,
+      sourceSha256: file?.sha256,
+      ...(id === REPLAY_ID && replay ? { replay: replay.links } : {}),
       lang,
       words,
       readMinutes: estimateReadMinutes(words),
@@ -467,6 +486,8 @@ function build() {
       readMinutes: defaultArticle.readMinutes,
       languages,
       source: entry.source,
+      sourceUrl: defaultArticle.sourceUrl,
+      sourceSha256: defaultArticle.sourceSha256,
       featured: !!entry.featured,
       featuredRole: entry.featuredRole || null,
       status: entry.status || null,

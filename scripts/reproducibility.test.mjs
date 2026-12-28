@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readReplay, RECORD_NAME, REPLAY_ID } from './public-replay.mjs';
+import { fingerprint, local } from './check-pages.mjs';
 import { contentSourceSnapshot } from './content-provenance.mjs';
 import { normalizeOntology } from './build-ontology.mjs';
 import { checkLeanBreakdown, leanBreakdownSentence } from './lean-breakdown.js';
@@ -78,4 +80,70 @@ test('content export provenance retains its own clock and dirty source identity'
   assert.equal(contentSourceSnapshot({ source: {} }).exportedAt, null);
   assert.equal(contentSourceSnapshot({ source: {} }).source.dirty, null);
   assert.equal(contentSourceSnapshot(null), null);
+});
+
+test('reader sources bind the exported articles to the reviewed Rhizo revision', () => {
+  const manifest = JSON.parse(read('content/latest/manifest.json'));
+  const index = JSON.parse(read('dist/data/library.json'));
+  assert.equal(manifest.source.dirty, false);
+  assert.equal(index.sourceSnapshot.source.commit, manifest.source.commit);
+  assert.equal(index.articles.length, manifest.files.length);
+  const files = new Map(manifest.files.map(file => [file.bundleSource, file]));
+  for (const item of index.articles) {
+    const file = files.get(item.source);
+    const page = JSON.parse(read('dist/data/' + item.id + '.json'));
+    const expected = 'https://github.com/alexwelcing/lupine-rhizo/blob/' + manifest.source.commit +
+      '/' + file.source.split('/').map(encodeURIComponent).join('/');
+    assert.equal(item.sourceUrl, expected);
+    assert.equal(page.sourceUrl, expected);
+    assert.equal(item.sourceSha256, file.sha256);
+    assert.equal(page.sourceSha256, createHash('sha256').update(read('content/latest/' + item.source)).digest('hex'));
+  }
+});
+
+test('all eight corrections lead to the replay, aggregate and seven pinned source links', () => {
+  const raw = read('dist/data/' + RECORD_NAME);
+  assert.throws(() => readReplay(raw + ' '), /Unexpected public replay/);
+  const page = JSON.parse(read('dist/data/' + REPLAY_ID + '.json'));
+  const { replay, html } = page;
+  assert.equal(replay.recordSha256, createHash('sha256').update(raw).digest('hex'));
+  assert.equal(replay.inputRevision, 'fea2af7c89a5ea77d8c067414ae96be1f3949e47');
+  assert.ok(html.includes('href="' + replay.record + '"'));
+  assert.ok(html.includes('href="' + replay.verifier + '"'));
+  assert.match(replay.verifier, /\/d1f8e7ecfae0a84fd853ac4fe31d9897af13b112\/tools\/verify_public_replays.py$/);
+  assert.match(html, /projected count falls from 558 to 154/);
+  assert.match(html, /No elapsed time or cost/);
+  assert.match(html, /AI-assisted retrospective analysis/);
+  assert.equal(new Set(replay.inputs.map(i => i.path)).size, 7);
+  for (const input of replay.inputs) {
+    assert.equal(input.sha256, JSON.parse(raw).input_sha256[input.path]);
+    assert.equal(input.url, 'https://github.com/alexwelcing/lupine-rhizo/blob/' + replay.inputRevision + '/' + input.path);
+    assert.ok(html.includes('href="' + input.url + '"') && html.includes(input.sha256));
+    assert.ok(!fs.existsSync(path.join(ROOT, 'dist', input.path)));
+  }
+  const corpus = JSON.parse(read('dist/data/corpus.json')).articles;
+  const corrected = corpus.filter(a => a.lang === 'en' && a.id.startsWith('savings-'));
+  assert.equal(corrected.length, 8);
+  for (const a of corrected) {
+    const direct = JSON.parse(read('dist/data/' + a.id + '.json'));
+    assert.equal(a.html, direct.html);
+    assert.match(a.html, /Editorial correction · 28 December 2026/);
+    assert.ok(a.html.includes('href="#/read/' + REPLAY_ID + '"'));
+    assert.match(a.html, /measured or compounded savings from shared selections are withdrawn/);
+  }
+  for (const file of ['llms.txt', 'llms-full.txt', 'sitemap.xml', 'data/search-index.json']) {
+    assert.ok(read('dist/' + file).includes(REPLAY_ID), file);
+  }
+  assert.match(read('dist/reports/working-papers.html'), /historical IMMI draft notice/);
+});
+
+test('Pages fingerprint catches stale releases and changed files even under the correct index', async () => {
+  const { version } = JSON.parse(local('/data/library.json'));
+  const expected = await fingerprint(local, version);
+  assert.equal((await fingerprint(local, version)).fingerprint, expected.fingerprint);
+  await assert.rejects(fingerprint(local, 'stale'), /Unexpected Library revision/);
+  for (const file of ['/data/savings-dft-systems.json', '/data/' + RECORD_NAME, '/data/corpus.json']) {
+    const altered = await fingerprint(path => path === file ? Buffer.from('stale') : local(path), version);
+    assert.notEqual(altered.fingerprint, expected.fingerprint);
+  }
 });

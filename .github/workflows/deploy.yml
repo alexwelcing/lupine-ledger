@@ -59,7 +59,13 @@ jobs:
       - name: Test build and knowledge graph
         run: npm test
 
+      - name: Identify previous production reader for rollback
+        if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'library/')
+        run: node scripts/check-pages.mjs inspect
+
   deploy:
+    outputs:
+      digest: ${{ steps.reader.outputs.digest }}
     needs: verify
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -82,6 +88,11 @@ jobs:
         env:
           LIBRARY_BUILD_VERSION: ${{ github.sha }}
 
+      - name: Fingerprint production reader files before upload
+        id: reader
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/check-pages.mjs build >> "$GITHUB_OUTPUT"
+
       - name: Validate deployment secrets
         run: |
           miss=0
@@ -101,3 +112,20 @@ jobs:
           curl -X POST https://glim-think-v1.aw-ab5.workers.dev/ops/report \
             -H "Content-Type: application/json" \
             -d "{\"repo\":\"$GITHUB_REPOSITORY\",\"workflow\":\"$GITHUB_WORKFLOW\",\"run_id\":\"$GITHUB_RUN_ID\",\"status\":\"${{ job.status }}\",\"commit_sha\":\"$GITHUB_SHA\",\"branch\":\"$GITHUB_REF_NAME\",\"service\":\"library.lupine.science\",\"platform\":\"cloudflare-pages\",\"run_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\",\"started_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" || true
+
+  readback:
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the production Library against the uploaded build
+        run: node scripts/check-pages.mjs verify
+        env:
+          EXPECTED_DIGEST: ${{ needs.deploy.outputs.digest }}
