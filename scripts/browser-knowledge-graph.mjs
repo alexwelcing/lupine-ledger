@@ -149,6 +149,7 @@ try {
     };
     window.fetch = async (...args) => {
       const url = String(args[0]);
+      if (url.includes('/data/synthetic-removed.')) window.__qaRetiredFetch = true;
       if (url.includes('/data/research-index.zh.json')) {
         return new Response('<!DOCTYPE html><title>SPA fallback</title>', {
           status: 200,
@@ -280,6 +281,10 @@ try {
   })`);
   assert.ok(networkFallback.notice, 'localized network failure should render the language fallback notice');
   assert.deepEqual(networkFallback.errors, [], `network fallback console errors: ${networkFallback.errors}`);
+
+  await cdp.evaluate(`location.hash = '#/read/synthetic-removed'`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.empty a[href="#/tags"]'))`), 'current catalog link');
+  assert.equal(await cdp.evaluate(`Boolean(window.__qaRetiredFetch)`), false, 'do not request retired files');
 
   console.log('[ok] graph race/history/zh/touch and reader HTML fallback browser checks passed.');
 } finally {

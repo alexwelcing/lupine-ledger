@@ -74,8 +74,13 @@ deployment.
 ## Rollback
 
 Use the Cloudflare Pages deployment history for project `lupine-ledger` to
-restore the reviewed previous production deployment, or revert the release
-commit through the repository workflow. Recheck the public domain, build
+restore a reviewed previous production deployment, or revert the release
+commit through the repository workflow. For the December catalog cutover,
+prefer a checked revert to the 70-article bundle at `1e148fd`. The earlier
+97-article deployment precedes the [catalog pruning](https://github.com/alexwelcing/lupine-rhizo/commit/7806b63f1dd0da1a72494c642a517005cca64b0a)
+and must not be restored. All 70 retained IDs still work. Older bookmarks
+outside the export lead to a current catalog link without loading retired files.
+Recheck the public domain, build
 version, article routes and activity states. Record which deployment is live.
 The producer's immutable activity records are not rewritten by a Library rollback.
 

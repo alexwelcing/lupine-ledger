@@ -124,6 +124,17 @@ function buildSourceToIdMap(catalog) {
 }
 
 const SOURCE_TO_ID = buildSourceToIdMap(CATALOG);
+const RHIZO_BLOB = SOURCE_SNAPSHOT.source.repo === 'lupine-rhizo' &&
+  SOURCE_SNAPSHOT.source.dirty === false && /^[0-9a-f]{40}$/.test(CONTENT_VERSION)
+  ? 'https://github.com/alexwelcing/lupine-rhizo/blob/' + CONTENT_VERSION + '/' : null;
+// Reviewed implementation references live upstream, outside the article export.
+// Do not automatically publish links to arbitrary files absent from the catalog.
+const IMPLEMENTATION_SOURCES = new Set([
+  'glim-think/src/research/observedManifoldMatrix.ts',
+  'glim-think/src/research/elasticManifold.ts',
+  'glim-think/docs/model-operations.md',
+  '.github/workflows/glim-think-evolver.yml',
+]);
 const HAS_REPLAY = CATALOG.entries.some(e => e.id === REPLAY_ID);
 
 function rewriteInternalLinks(html, sourcePath) {
@@ -136,7 +147,20 @@ function rewriteInternalLinks(html, sourcePath) {
     if (!rawHref || rawHref.startsWith('#') || /^[a-z][a-z0-9+.-]:/i.test(rawHref)) {
       return match;
     }
-    // Only rewrite local .md references (preserve fragments).
+    const original = FILES.get(sourcePath)?.source;
+    if (original) {
+      const target = path.posix.join(path.posix.dirname(original), rawHref);
+      if (RHIZO_BLOB && IMPLEMENTATION_SOURCES.has(target)) {
+        return `<a ${before}href="${RHIZO_BLOB + target}"${after}>`;
+      }
+      if (target === 'paper/immi-paper.tex') {
+        return `<a ${before}href="/reports/working-papers.html#causal-geometry"${after}>`;
+      }
+      if (target === 'docs/plans/grand_finale_gcp.md') {
+        return '<a title="Historical reference outside the Library catalog">';
+      }
+    }
+    // Resolve local .md references (preserve fragments).
     const mdMatch = rawHref.match(/^([^?#]*\.md)(\?[^#]*)?(#.*)?$/i);
     if (!mdMatch) return match;
 
@@ -418,10 +442,8 @@ function build() {
     const rendered = rewriteInternalLinks(renderMathToHtml(marked.parse(mdMath), cells), sourcePath);
     const html = linkReplay(rendered, id, replay);
     const file = FILES.get(sourcePath);
-    const sourceUrl = file && SOURCE_SNAPSHOT.source.repo === 'lupine-rhizo' &&
-      SOURCE_SNAPSHOT.source.dirty === false && /^[0-9a-f]{40}$/.test(CONTENT_VERSION)
-      ? 'https://github.com/alexwelcing/lupine-rhizo/blob/' + CONTENT_VERSION + '/' +
-        file.source.split('/').map(encodeURIComponent).join('/') : null;
+    const sourceUrl = file?.source && RHIZO_BLOB
+      ? RHIZO_BLOB + file.source.split('/').map(encodeURIComponent).join('/') : null;
     const plain = stripTags(html);
     const words = wordCount(plain);
     const toc = headingsToToc(md);

@@ -12,6 +12,7 @@ const sources = manifest.catalog.entries.map(a => a.id)
   .filter(id => id === REPLAY_ID || /^savings-[a-z0-9-]+$/.test(id));
 const index = '/data/library.json';
 const paths = [index, '/health', '/', '/sw.js', '/app.js', '/researchWorkspace.js',
+  '/data/ai-and-data.json', '/data/error-geometry-objects.json',
   '/data/search-index.json', '/data/corpus.json', '/llms.txt', '/llms-full.txt', '/sitemap.xml',
   ...sources.map(id => '/data/' + id + '.json'), '/data/' + RECORD_NAME];
 

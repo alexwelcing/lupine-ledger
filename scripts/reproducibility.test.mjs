@@ -147,3 +147,20 @@ test('Pages fingerprint catches stale releases and changed files even under the 
     assert.notEqual(altered.fingerprint, expected.fingerprint);
   }
 });
+
+test('relative implementation links open their pinned source, archived drafts open the warning', () => {
+  const { articles, sourceSnapshot } = JSON.parse(read('dist/data/library.json'));
+  const root = 'https://github.com/alexwelcing/lupine-rhizo/blob/' + sourceSnapshot.source.commit + '/';
+  for (const [id, paths] of Object.entries({
+    'error-geometry-objects': ['glim-think/src/research/observedManifoldMatrix.ts', 'glim-think/src/research/elasticManifold.ts'],
+    'ai-and-data': ['glim-think/docs/model-operations.md', '.github/workflows/glim-think-evolver.yml'],
+  })) {
+    const { html } = JSON.parse(read('dist/data/' + id + '.json'));
+    for (const path of paths) assert.ok(html.includes('href="' + root + path + '"'), path);
+    assert.ok(articles.some(a => a.id === id));
+    assert.doesNotMatch(html, /href="\.\.\//);
+  }
+  const archive = JSON.parse(read('dist/data/research-evolution.json'));
+  assert.ok(archive.html.includes('href="/reports/working-papers.html#causal-geometry"'));
+  assert.doesNotMatch(archive.html, /href="[^"]*grand_finale_gcp/);
+});
