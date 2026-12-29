@@ -56,10 +56,10 @@ export async function renderUniverse(root, { manifest, graph, corpus, onArticleL
         <nav class="workspace-entry" aria-label="Start here">${ENTRY_POINTS.map(([href,text])=>`<a href="${href}">${esc(text)} <span aria-hidden="true">→</span></a>`).join('')}</nav>
       </div>
       <section class="knowledge-field" data-piece="field" tabindex="0" aria-label="Knowledge field">
-        <div class="piece-handle field-handle" data-drag-handle><span><b>${manifest.articles.length}</b> / <span class="field-count">${documents.length}</span> · <a href="#/tags">Browse all</a></span><button data-remove="field" aria-label="Remove field from my view">×</button></div>
+        <div class="piece-handle field-handle" data-drag-handle><span><b>${manifest.articles.length}</b> / <span class="field-count">${documents.length}</span> · <a href="#/tags">Browse all</a> · <a class="field-evidence" href="/evidence/">Replays &amp; corrections</a></span><button data-remove="field" aria-label="Remove field from my view">×</button></div>
         <div class="field-viewport" tabindex="0" aria-label="Research field. Drag a document to open it. Drag empty space to move the field. Arrow keys pan.">
           <canvas class="connection-canvas" aria-label="Source relationships; dashed links are suggested"></canvas>
-          <div class="document-plane">${documents.map((a,i)=>`<article class="document-tile" data-article="${esc(a.id)}" data-piece="card:${esc(a.id)}" tabindex="0" aria-label="${esc(title(a))}; Enter to read, Delete to remove from this view" style="left:${i%cols*cellW}px;top:${Math.floor(i/cols)*cellH}px"><div class="tile-meta"><span>${String(i+1).padStart(2,'0')} / ${esc(categoryLabel(a.category))}</span><button data-remove="card:${esc(a.id)}" aria-label="Remove ${esc(title(a))} from my view">×</button></div><h2>${esc(title(a))}</h2><div class="tile-bottom"><span>${esc(statusLabel(a.status))}</span><button data-open="${esc(a.id)}" aria-label="Read ${esc(title(a))}">↗</button></div></article>`).join('')}</div>
+          <div class="document-plane">${documents.map((a,i)=>`<article class="document-tile" data-article="${esc(a.id)}" data-piece="card:${esc(a.id)}" tabindex="0" aria-label="${esc(title(a))}; Enter to read, Delete to remove from this view" style="left:${i%cols*cellW}px;top:${Math.floor(i/cols)*cellH}px"><div class="tile-meta"><span>${String(i+1).padStart(2,'0')} / ${esc(categoryLabel(a.category))}</span><button data-remove="card:${esc(a.id)}" aria-label="Remove ${esc(title(a))} from my view">×</button></div><h2>${esc(title(a))}</h2><div class="tile-bottom"><span>${esc(statusLabel(a.status))}</span>${a.editorialCorrection ? '<span>Editorial correction</span>' : ''}<button data-open="${esc(a.id)}" aria-label="Read ${esc(title(a))}">↗</button></div></article>`).join('')}</div>
         </div>
         <div class="field-foot"><span class="connection-key" hidden><i></i> Declared / derived <i class="suggested"></i> Suggested</span><div><button data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button data-zoom="home" aria-label="Reset field position" title="Recenter">⌖</button><button data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button></div></div>
       </section>
@@ -143,7 +143,11 @@ export async function renderUniverse(root, { manifest, graph, corpus, onArticleL
   }
   function filter(){
     const q=search.value.trim().toLowerCase();let count=0;
-    for(const a of documents){const el=pieces.get(`card:${a.id}`);const matches=[title(a),label(a.subtitle),a.id,...(a.tags||[])].join(' ').toLowerCase().includes(q);el.hidden=!!state.pieces[`card:${a.id}`]?.hidden||!matches;if(!el.hidden)count++;}
+    const evidence = field.querySelector('.field-evidence');
+    const alloy = /^(fcc([ -]alloy([ -]0?1)?)?|alloy|crfeconi|crconi|coni|openmx)$/i.test(q);
+    evidence.href = alloy ? '/evidence/#fcc-alloy-01' : '/evidence/';
+    evidence.textContent = alloy ? 'FCC-ALLOY-01 replay' : 'Replays & corrections';
+    for(const a of documents){const el=pieces.get(`card:${a.id}`);const matches=[title(a),label(a.subtitle),a.id,statusLabel(a.status),a.editorialCorrection?'editorial correction corrected':'',...(a.tags||[])].join(' ').toLowerCase().includes(q);el.hidden=!!state.pieces[`card:${a.id}`]?.hidden||!matches;if(!el.hidden)count++;}
     packTiles();root.querySelector('.field-count').textContent=`${count}`;
     draw();
   }

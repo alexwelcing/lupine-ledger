@@ -27,6 +27,8 @@
   <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide for Lupine Science" />
   <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full agent guide for Lupine Science" />
   <link rel="alternate" type="application/json" href="/brand.json" title="Lupine Science structured metadata" />
+  <link rel="alternate" type="application/json" href="/data/evidence.v1.json" title="Evidence catalog" />
+  <noscript><style>.topbar-actions,.site-nav,#back-btn{display:none!important}</style></noscript>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" href="/lupine-science-icon.png" />
@@ -92,7 +94,12 @@
     </div>
   </header>
 
-  <main id="view" class="view" tabindex="-1" aria-live="polite"></main>
+  <main id="view" class="view" tabindex="-1" aria-live="polite"><noscript>
+    <h1>Check a result</h1>
+    <p>Start with <a href="/evidence/">Replays and corrections</a> for the FCC-ALLOY-01 study, negative results and offline instructions.</p>
+    <p>Each title opens the source at the revision used in the Library. The interactive reader uses JavaScript.</p>
+    <p><a href="/data/evidence.v1.json">All article sources and checksums (JSON)</a></p>
+  </noscript></main>
 
   <!-- Reader progress bar -->
   <div class="progress" id="progress" aria-hidden="true"><span id="progress-fill"></span></div>

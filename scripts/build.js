@@ -15,6 +15,7 @@ import { writeKnowledgeGraph } from './build-knowledge-graph.mjs';
 import { writeMachineIndexes } from './generate-indexes.mjs';
 import { loadResearchActivity } from './research-activity-build.mjs';
 import { linkReplay, readReplay, REPLAY_ID, REPLAY_SOURCE, RECORD_NAME } from './public-replay.mjs';
+import { editorialCorrection, writeEvidence } from './evidence.mjs';
 import { contentSourceSnapshot } from './content-provenance.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -410,6 +411,8 @@ function loadVersion() {
   hash.update(fs.readFileSync(path.join(ROOT, 'package-lock.json')));
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/build.js')));
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/public-replay.mjs')));
+  hash.update(fs.readFileSync(path.join(ROOT, 'scripts/evidence.mjs')));
+  hash.update(fs.readFileSync(path.join(ROOT, 'scripts/generate-indexes.mjs')));
   return `${CONTENT_VERSION || 'local'}-${hash.digest('hex').slice(0,12)}`;
 }
 
@@ -513,6 +516,7 @@ function build() {
       featured: !!entry.featured,
       featuredRole: entry.featuredRole || null,
       status: entry.status || null,
+      editorialCorrection: editorialCorrection(defaultArticle),
       group: entry.group || null,
     };
     articles.push(meta);
@@ -557,7 +561,8 @@ function build() {
     throw new Error(`Lupine ontology not found: ${ONTOLOGY_PATH}`);
   }
   const ontology = JSON.parse(fs.readFileSync(ONTOLOGY_PATH, 'utf8'));
-  writeMachineIndexes({ catalog: CATALOG, ontology, outputRoot: DIST });
+  writeEvidence(DIST, manifest, replay);
+  writeMachineIndexes({ catalog: CATALOG, ontology, outputRoot: DIST, articles });
 
   // Bundle KaTeX CSS + fonts so math renders offline and on the deployed site.
   const KATEX_DIST = path.join(ROOT, 'node_modules', 'katex', 'dist');

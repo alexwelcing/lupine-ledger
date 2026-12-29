@@ -25,7 +25,7 @@ test('install precaches public module graph dependencies and serves them offline
     fetch:async()=>{throw Error('Offline network must not be needed');},
   });
   let installed;handlers.get('install')({waitUntil:value=>{installed=value;}});await installed;
-  for(const module of ['publicSearch.js','publicActivityStore.js','publicResearchView.js','readerPassage.js','data/library.json','data/replay-2026-12-28.v1.json']){
+  for(const module of ['evidence/','evidence.css','data/evidence.v1.json','data/fcc-alloy-01.v1.json','data/public-replay-2026-12-28.json','publicSearch.js','publicActivityStore.js','publicResearchView.js','readerPassage.js','data/library.json','data/replay-2026-12-28.v1.json']){
     assert.equal(added.filter(path=>path===`/${module}`).length,1,`install must fetch ${module} once`);
     let response;handlers.get('fetch')({request:new Request(`${origin}/${module}`),respondWith:value=>{response=value;}});
     const result=await response;assert.equal(result.status,200);assert.equal(await result.text(),`module /${module}`);

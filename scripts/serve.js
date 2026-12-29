@@ -28,9 +28,10 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  let file = path.join(DIST, urlPath === '/' ? 'index.html' : urlPath);
-  if (!file.startsWith(DIST)) { res.writeHead(403); return res.end('forbidden'); }
+  let file = path.join(DIST, urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath);
+  if (!file.startsWith(DIST + path.sep)) { res.writeHead(403); return res.end('forbidden'); }
 
+  if (urlPath === '/reports/working-papers') file += '.html';
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) {
       // SPA fallback

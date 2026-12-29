@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+html { color-scheme: dark; background: var(--desk); color: var(--paper); }
+body { width: min(100% - 40px, 920px); margin: auto; font-size: clamp(18px, 2vw, 21px); line-height: 1.5; }
+a { color: #c5d4ff; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { color: white; }
+:focus-visible { outline: 2px solid #ffda92; outline-offset: 3px; }
+header, nav, .links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1.35em; }
+header { justify-content: space-between; padding-block: 1em; border-bottom: 1px solid var(--line); }
+header a:first-child { font-size: 1.15em; text-decoration: none; color: inherit; }
+header a:last-child, .kicker, .links, .references, dt, summary, code { font: 13px/1.55 var(--font-mono); }
+header a, nav a, .links a, .references a { display: inline-flex; align-items: center; min-height: 44px; }
+h1, h2, h3 { font-weight: 400; text-wrap: balance; line-height: 1.08; margin: 0; }
+h1 { font-size: clamp(42px, 7vw, 76px); letter-spacing: -.045em; margin: .7em 0 .25em; }
+h2 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -.028em; }
+h3 { font-size: 1.35em; margin-top: 1.2em; color: #ffda92; }
+nav { font-size: .93em; margin: .5em 0 1.25em; }
+article, footer { padding: 1.7em 0; border-top: 1px solid #405064; }
+p { max-width: 69ch; color: #d2dbe5; margin: .75em 0; }
+.kicker { margin: 0 0 .95em; color: #ffda92; }
+.comparison { display: grid; grid-template-columns: repeat(3, 1fr); margin: 1em 0; }
+.comparison div { border-left: 2px solid #899fd0; padding: .2em .65em; }
+.comparison dt { color: #c4d3ed; }
+.comparison dd { margin: .3em 0 0; font-size: clamp(25px,4vw,42px); line-height: 1; }
+details { margin: .7em 0 0; border-top: 1px solid var(--line); }
+summary { padding: 1em 0; cursor: pointer; color: #c5d4ff; }
+details dd { margin: .3em 0 1em; color: #cfdaeb; }
+details, details code, pre { overflow-wrap: anywhere; word-break: normal; white-space: normal; }
+pre { padding: .8em; background: #102134; }
+pre code { display: block; white-space: pre-wrap; }
+ul { margin: .7em 0; padding: 0; list-style: none; }
+li { display: flex; gap: .5em 1.2em; align-items: center; justify-content: space-between; padding: .55em 0; border-top: 1px solid var(--line); }
+.checks li { display: block; }
+.references { flex: none; display: flex; gap: 1em; }
+footer { color: #afbdd1; font-size: .87em; margin-bottom: 2em; }
+@media (max-width: 580px) {
+  .comparison div { padding: 0 8px; }
+  .comparison dt { min-height: 3.1em; font-size: 12px; }
+  li { display: block; }
+  .references { gap: 1.5em; }
+}

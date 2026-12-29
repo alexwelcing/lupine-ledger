@@ -2895,3 +2895,22 @@ body {
     font-size: 2.6rem;
   }
 }
+
+.reader-checksum, .r-verdict {
+  margin-top: .9em;
+  font: .78rem/1.6 var(--font-mono);
+  color: var(--text-dim);
+}
+.reader-checksum summary { cursor: pointer; padding: .5em 0; }
+.reader-checksum code { display: block; margin: .4em 0 .9em; overflow-wrap: anywhere; color: var(--text); }
+.reader-correction {
+  margin: 1em 0;
+  padding: .3em 0 .3em 1em;
+  border-left: 2px solid var(--lupine-300);
+  line-height: 1.5;
+}
+.r-verdict { margin-top: 0; margin-bottom: .4em; }
+
+#view > noscript { display: block; max-width: 40em; margin: 2em auto; padding: 0 1.35em; }
+#view > noscript p { margin: 1em 0; font-size: 1.15em; }
+.reader-head a, #view > noscript a { color: color-mix(in srgb, var(--accent) 55%, var(--text)); text-underline-offset: .16em; }

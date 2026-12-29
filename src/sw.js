@@ -22,6 +22,11 @@ const DATA_CACHE = `ll-data-${KILL}-${VERSION}`;
 const SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/evidence/',
+  '/evidence.css',
+  '/data/evidence.v1.json',
+  '/data/fcc-alloy-01.v1.json',
+  '/data/public-replay-2026-12-28.json',
   '/app.js',
   '/publicSearch.js',
   '/publicActivityStore.js',

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { EVIDENCE_PATH, ALLOY_PATH } from './evidence.mjs';
 import { RECORD_NAME, REPLAY_ID } from './public-replay.mjs';
 
 const origin = 'https://library.lupine.science';
@@ -12,12 +13,13 @@ const sources = manifest.catalog.entries.map(a => a.id)
   .filter(id => id === REPLAY_ID || /^savings-[a-z0-9-]+$/.test(id));
 const index = '/data/library.json';
 const paths = [index, '/health', '/', '/sw.js', '/app.js', '/researchWorkspace.js',
+  '/evidence/', '/evidence.css', '/brand.css', '/styles.css', '/publicSearch.js', EVIDENCE_PATH, ALLOY_PATH,
   '/data/ai-and-data.json', '/data/error-geometry-objects.json',
   '/data/search-index.json', '/data/corpus.json', '/llms.txt', '/llms-full.txt', '/sitemap.xml',
   ...sources.map(id => '/data/' + id + '.json'), '/data/' + RECORD_NAME];
 
 export function local(path) {
-  return readFileSync(new URL('../dist' + (path === '/' ? '/index.html' : path), import.meta.url));
+  return readFileSync(new URL('../dist' + (path.endsWith('/') ? path + 'index.html' : path), import.meta.url));
 }
 
 async function published(path) {
