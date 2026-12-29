@@ -178,6 +178,12 @@ ${checks ? '<a href="#december-replay">Three checks</a>' : ''}
 <p>Only CHGNet against OpenMX kept both increases under the reference sensitivity check. The cells differ as well as the compositions. This one series cannot isolate the effect of adding an element or establish force accuracy.</p>
 <div class="links"><a href="${alloy.study}">Explore the study ↗</a><a href="${alloy.article}">Pinned report</a><a href="${local(alloy.record)}">Result JSON</a><a href="${alloy.attribution}">Sources and licenses</a></div>
 ${instructions(alloy)}
+<aside class="geometry" aria-labelledby="alloy-geometry">
+<h3 id="alloy-geometry">CoNi geometry controls</h3>
+<p>Compare random order with alternating (001) layers. Both cells place 54 Co and 54 Ni atoms on the same 108 ideal FCC sites. These examples are separate from the replay and contain no historical DFT coordinates, relaxed structures or force data.</p>
+<div class="links"><a href="https://lupi.live/?sample=fcc-alloy-01">Inspect both in Lupi ↗</a><a href="https://lupi.live/gallery/research/fcc-alloy-01/provenance.json">Geometry provenance (JSON)</a></div>
+<noscript><p>The Lupi viewer needs JavaScript. The provenance file lists both structures and their neighbor counts.</p></noscript>
+</aside>
 </article>
 ${checks ? `<article id="december-replay">
 <p class="kicker">28 December 2026 · Archived arithmetic</p>

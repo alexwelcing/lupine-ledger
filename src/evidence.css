@@ -42,3 +42,6 @@ footer { color: #afbdd1; font-size: .87em; margin-bottom: 2em; }
 .starter p { font-size: .88em; margin: .45em 0 0; }
 .download { padding: 0 1em; border-radius: .45em; background: #c5d4ff; color: #102134; text-decoration: none; }
 .download:hover { background: white; color: #102134; }
+.geometry { border-top: 1px solid var(--line); padding-top: 1em; }
+.geometry h3 { margin-top: 0; }
+.geometry p { font-size: .88em; margin: .45em 0; }
