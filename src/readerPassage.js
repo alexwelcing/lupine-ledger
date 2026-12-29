@@ -1,7 +1,7 @@
 // Reader passage navigation must stay inside the rendered article, not the preloaded corpus.
 export function readerPassage(hash) {
-  const query = String(hash || '').split('?')[1] || '';
-  return new URLSearchParams(query).get('passage') || '';
+  const [route, query = ''] = String(hash || '').split('?');
+  return new URLSearchParams(query).get('passage') || route.split('#')[2] || '';
 }
 
 // In published JSON the contents list used Markdown and the heading IDs

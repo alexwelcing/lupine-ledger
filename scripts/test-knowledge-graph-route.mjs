@@ -14,6 +14,7 @@ test('historical article links enter the existing catalog-checked reader', () =>
     assert.deepEqual(parseHashRoute('#/article/' + id + '?passage=a'), parseHashRoute('#/read/' + id));
   }
   assert.equal(parseHashRoute('#/articles/formal-audit').path, 'articles');
+  assert.deepEqual(parseHashRoute('#/read/ai-and-data#amendments'), { path: 'read', arg: 'ai-and-data' });
 });
 
 test('parseKnowledgeGraphHash restores graph focus and filter state', () => {

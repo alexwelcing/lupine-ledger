@@ -11,6 +11,7 @@ test('reviewed edge exposes only its own source-scoped passage route', () => {
   assert.equal(reviewedPassageRoute({ ...edge, provenance: { confidence: 'suggested' } }), null);
   assert.equal(readerPassage('#/read/plain'), '');
   assert.equal(readerPassage('#/read/plain?passage=a%20b'), 'a b');
+  assert.equal(readerPassage('#/read/ai-and-data#amendments'), 'amendments');
 });
 
 test('passage lookup uses only current article even with duplicate corpus IDs', () => {
