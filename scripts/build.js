@@ -411,7 +411,10 @@ function loadVersion() {
   hash.update(fs.readFileSync(path.join(ROOT, 'package-lock.json')));
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/build.js')));
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/public-replay.mjs')));
-  hash.update(fs.readFileSync(path.join(ROOT, 'scripts/evidence.mjs')));
+  for (const file of ['scripts/evidence.mjs', 'scripts/portable-replays.mjs', 'scripts/prepare-replay.py',
+    'scripts/replay-zip.py', 'content/replays/portable-files.v1.json', 'LICENSE']) {
+    hash.update(fs.readFileSync(path.join(ROOT, file)));
+  }
   hash.update(fs.readFileSync(path.join(ROOT, 'scripts/generate-indexes.mjs')));
   return `${CONTENT_VERSION || 'local'}-${hash.digest('hex').slice(0,12)}`;
 }

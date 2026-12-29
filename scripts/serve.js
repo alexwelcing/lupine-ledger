@@ -15,6 +15,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js':   'application/javascript; charset=utf-8',
   '.css':  'text/css; charset=utf-8',
+  '.zip':  'application/zip',
   '.json': 'application/json; charset=utf-8',
   '.svg':  'image/svg+xml',
   '.png':  'image/png',
@@ -34,6 +35,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/reports/working-papers') file += '.html';
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) {
+      if (urlPath.startsWith('/replays/')) { res.writeHead(404); return res.end('missing replay file'); }
       // SPA fallback
       file = path.join(DIST, 'index.html');
     }

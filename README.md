@@ -23,11 +23,34 @@ maps each article to its reviewed revision and Markdown SHA-256. Check
 claim without assigning a new verdict to the entire article.
 
 FCC-ALLOY-01 is a retrospective replay from the [public Rhizo kit](https://github.com/alexwelcing/lupine-rhizo/tree/7bb1684d64dd654eb5e7996e0189f956217203ab/replication/alloy-lattice).
-Use the checkout and commands listed for each replay. The Library caches
-the instructions and aggregate files. Repeating the calculations offline
-requires the corresponding checkout and its pinned inputs.
+For either replay, open [Replays and corrections](https://library.lupine.science/evidence/),
+compare the starter ZIP’s SHA-256 with the published value and extract it.
+Read `README.txt`, `manifest.json` and `prepare.py`. The ZIP includes the
+unchanged aggregate, instructions, file list, helper and licence. The
+calculation programs and inputs stay at their public sources. Check the
+source terms before fetching them.
+
+In the extracted directory, use Python 3.11+ for the alloy replay or 3.10+
+for the December checks. Only the standard library is needed. Prepare once
+with `python3 -I -B prepare.py --fetch`, or use
+`python3 -I -B prepare.py --from-checkout /path/to/lupine-rhizo` with the
+pinned revision and LF line endings. Preparation checks every file and
+leaves existing files in place. Keep the prepared directory together.
+
+- To verify offline, run `python3 -I -B prepare.py`.
+- After reviewing both pinned programs, run `python3 -I -B prepare.py --run`
+  to check the files again and repeat the arithmetic and tests offline.
+  A mismatch stops the replay. Extract a fresh copy to recover.
+
+Each replay's `starter` in the evidence catalog links the ZIP and a standalone
+file manifest, with SHA-256 for both. Each file has its own raw URL at a
+specific commit, size, digest and inclusion flag. A build never fetches those
+source files. Any future change to the pinned inputs needs a reviewed file
+list and a new versioned path.
 
 ## Quick start
+
+Site builds and tests use Node 22+ and Python 3.11+ on PATH.
 
 ```bash
 npm ci

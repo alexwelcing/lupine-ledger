@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { EVIDENCE_PATH, ALLOY_PATH } from './evidence.mjs';
+import { downloads } from './portable-replays.mjs';
 import { RECORD_NAME, REPLAY_ID } from './public-replay.mjs';
 
 const origin = 'https://library.lupine.science';
@@ -13,7 +14,7 @@ const sources = manifest.catalog.entries.map(a => a.id)
   .filter(id => id === REPLAY_ID || /^savings-[a-z0-9-]+$/.test(id));
 const index = '/data/library.json';
 const paths = [index, '/health', '/', '/sw.js', '/app.js', '/researchWorkspace.js',
-  '/evidence/', '/evidence.css', '/brand.css', '/styles.css', '/publicSearch.js', EVIDENCE_PATH, ALLOY_PATH,
+  '/evidence/', '/evidence.css', '/brand.css', '/styles.css', '/publicSearch.js', EVIDENCE_PATH, ALLOY_PATH, ...downloads,
   '/data/ai-and-data.json', '/data/error-geometry-objects.json',
   '/data/search-index.json', '/data/corpus.json', '/llms.txt', '/llms-full.txt', '/sitemap.xml',
   ...sources.map(id => '/data/' + id + '.json'), '/data/' + RECORD_NAME];

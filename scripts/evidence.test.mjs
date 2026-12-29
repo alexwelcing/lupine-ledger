@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -122,4 +124,17 @@ test('the static evidence route needs no script, resolves local links and is par
     const page = local(url.pathname === '/reports/working-papers' ? url.pathname + '.html' : url.pathname);
     if (url.hash) assert.ok(page.toString().includes('id="' + url.hash.slice(1) + '"'), href);
   }
+});
+
+test('both replay starters are verified, extractable and fail closed offline', async () => {
+  const { hashes } = await fingerprint(local, manifest.version);
+  for (const { starter } of catalog.replays) {
+    for (const [url, digest] of [[starter.url, starter.sha256], [starter.manifest, starter.manifestSha256]]) {
+      const path = new URL(url).pathname;
+      assert.equal(hashes[path], digest);
+      assert.ok(html.includes('href="' + path + '"') && html.includes(digest));
+    }
+  }
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+    ['-I', '-B', fileURLToPath(new URL('./test-portable-replays.py', import.meta.url))]);
 });
