@@ -79,7 +79,9 @@ export function evidenceCatalog(manifest, alloy, replay, emit = () => {}) {
     replays.push({
       id: REPLAY_ID, title: article.title, date: '2026-12-28',
       scope: JSON.parse(replay.bytes).scope,
-      article: article.sourceUrl, revision: REPLAY_RELEASE,
+      // Keep the v1 starter's attribution at the original replay release
+      // when a later snapshot advances the reader's article source URLs.
+      article: REPLAY_SOURCE.replace('/main/', '/' + REPLAY_RELEASE + '/'), revision: REPLAY_RELEASE,
       ...replay.links, record: origin + replay.links.record,
       verifierSha256: '7b047963e000beb537f65ec5f240cad874b3272a5cbd1a2ab1b964c0529ea9e4',
       python: '3.10+',
