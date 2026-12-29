@@ -126,11 +126,10 @@ try {
     deviceScaleFactor: 1,
     mobile: true,
   });
-  // The app reloads on first service-worker takeover. Exercise a settled
-  // navigation as in the activity fixture so the mocks survive the race.
+  // Keep the original document through the first claim. A second navigation
+  // here would hide a controllerchange that cancels the reader's first click.
   await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
   await waitFor(() => cdp.evaluate(`Boolean(navigator.serviceWorker?.controller)`), 'service worker control');
-  await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
   await waitFor(
     () => cdp.evaluate(`location.origin === ${JSON.stringify(ORIGIN)} && document.readyState === 'complete' && !!document.querySelector('.workspace-search')`),
     'initial browser navigation',
@@ -284,6 +283,7 @@ try {
 
   await cdp.evaluate(`location.hash = '#/read/synthetic-removed'`);
   await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.empty a[href="#/tags"]'))`), 'current catalog link');
+  assert.equal(await cdp.evaluate(`performance.getEntriesByType('navigation')[0].type`), 'navigate', 'first claim must not reload the reader');
   assert.equal(await cdp.evaluate(`Boolean(window.__qaRetiredFetch)`), false, 'do not request retired files');
 
   await cdp.evaluate(`location.hash = '#/read/formal-vision'`);

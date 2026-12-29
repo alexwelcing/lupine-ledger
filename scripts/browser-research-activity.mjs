@@ -137,10 +137,8 @@ try {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1365, height: 1024, deviceScaleFactor: 1, mobile: false });
   console.log('Opening local reader');
   await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
-  // The first visit installs the service worker, which reloads the page once on
-  // controllerchange. Wait for control, then load again so checks see a stable page.
+  // Exercise the original first visit, including service worker installation.
   await waitFor(() => cdp.evaluate(`Boolean(navigator.serviceWorker?.controller)`), 'service worker control');
-  await cdp.send('Page.navigate', { url: `${ORIGIN}/#/` });
   await waitFor(() => cdp.evaluate(`document.querySelector('.research-activity-card') && !document.querySelector('.research-activity-refresh').disabled`), 'reviewed activity');
   console.log('Activity loaded');
   assert.equal(await cdp.evaluate('window.__qaTimers.size'), 0, 'the journal must not poll on a timer');

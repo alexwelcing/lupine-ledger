@@ -32,6 +32,8 @@ const SHELL_ASSETS = [
   '/data/fcc-alloy-01.v1.json',
   '/data/public-replay-2026-12-28.json',
   '/app.js',
+  '/knowledgeGraphView.js',
+  '/libraryFilters.js',
   '/publicSearch.js',
   '/publicActivityStore.js',
   '/publicResearchView.js',
@@ -62,6 +64,15 @@ const SHELL_ASSETS = [
   '/i18n.js',
   '/styles.css',
   '/brand.css',
+  '/katex/katex.min.css',
+  // First-visit reading assets previously warmed by the takeover reload.
+  '/katex/fonts/KaTeX_Main-Regular.woff2',
+  '/katex/fonts/KaTeX_Math-Italic.woff2',
+  '/katex/fonts/KaTeX_Size1-Regular.woff2',
+  '/katex/fonts/KaTeX_Size2-Regular.woff2',
+  '/reports/assets/mlip-cloud-baseline-heatmap.svg',
+  '/reports/assets/mlip-distill-triplets.svg',
+  '/reports/assets/mlip-5x5x3-coverage.svg',
   '/favicon.ico',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
@@ -107,6 +118,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.data === 'libraryVersion') event.ports[0]?.postMessage(VERSION);
   // Lets the page request an immediate take-over after a fresh deploy.
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
