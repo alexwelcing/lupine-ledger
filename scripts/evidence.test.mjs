@@ -45,6 +45,21 @@ test('the FCC replay is a separate pinned public record and the December aggrega
   }
 });
 
+test('matched geometry links stay outside the arithmetic replay and its downloads', () => {
+  const card = html.match(/<article id="fcc-alloy-01">([\s\S]*?)<\/article>/)[1];
+  const [replay, geometry] = card.split('<aside class="geometry"');
+  assert.match(replay, /Verify offline/);
+  assert.doesNotMatch(replay + JSON.stringify(catalog), /lupi\.live/);
+  assert.match(geometry, /54 Co and 54 Ni atoms on the same 108 ideal FCC sites/);
+  assert.match(geometry, /separate from the replay/);
+  assert.match(geometry, /no historical DFT coordinates, relaxed structures or force data/);
+  assert.match(geometry, /<noscript>.*needs JavaScript/);
+  assert.deepEqual([...geometry.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [
+    'https://lupi.live/?sample=fcc-alloy-01',
+    'https://lupi.live/gallery/research/fcc-alloy-01/provenance.json',
+  ]);
+});
+
 test('all source identities and verdicts survive, editorial scope stays distinct and searchable', () => {
   const bundle = JSON.parse(readFileSync(new URL('../content/latest/manifest.json', import.meta.url)));
   assert.deepEqual(catalog.articles.map(a => a.id), bundle.catalog.entries.map(a => a.id));
