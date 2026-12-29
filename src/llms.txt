@@ -15,6 +15,15 @@ for each. Evidence before claim.
 - Corrections log: https://lupine.science/corrections/
 - Source: https://github.com/alexwelcing/lupine, https://github.com/alexwelcing/lupine-rhizo, https://github.com/alexwelcing/lupine-ledger
 
+## Evidence catalog
+
+- Replays, negative results and editorial corrections https://library.lupine.science/evidence/
+- Pinned sources, checksums and offline commands https://library.lupine.science/data/evidence.v1.json
+- FCC-ALLOY-01 retrospective lattice comparison https://library.lupine.science/evidence/#fcc-alloy-01
+
+An editorial correction can affect one statement without changing the article's
+result status. Check both fields. FCC-ALLOY-01 is a separate replay record.
+
 ## Replay three published calculations
 
 - Reader https://library.lupine.science/#/read/public-replay-2026-12-28

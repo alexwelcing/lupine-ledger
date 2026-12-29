@@ -441,7 +441,24 @@ async function renderReader(id, passage = '') {
     if (article.sourceUrl) {
       meta.append(el('a', { class: 'tag', href: article.sourceUrl }, t('reader.viewSource', STATE.settings.lang)));
     } else if (article.source) meta.append(el('span', { class: 'tag' }, article.source));
+    const entry = m.articles.find(a => a.id === article.id);
+    const status = m.statuses?.[entry?.status];
+    if (status) meta.prepend(el('strong', {}, t(status.label, STATE.settings.lang)));
+    meta.append(el('a', { href: '/evidence/' }, 'Replays & corrections'));
     head.append(meta);
+    if (entry?.editorialCorrection) {
+      const note = el('p', { class: 'reader-correction' }, 'Editorial correction · ' + entry.editorialCorrection.date + '. ',
+        entry.editorialCorrection.scope + ' ', el('a', { href: '#/read/' + entry.editorialCorrection.replayId }, 'Read the replay'));
+      head.append(note);
+    }
+    if (article.sourceSha256 && article.sourceUrl) {
+      const details = el('details', { class: 'reader-checksum' }, el('summary', {}, 'Source revision and SHA-256'));
+      const revision = article.sourceUrl.match(/\/blob\/([a-f0-9]{40})\//)?.[1];
+      if (revision) details.append('Rhizo revision', el('code', {}, revision));
+      details.append('SHA-256 of the original Markdown', el('code', {}, article.sourceSha256),
+        el('a', { href: '/data/' + encodeURIComponent(article.id) + '.json' }, 'Article JSON'));
+      head.append(details);
+    }
     const snapshot = m.sourceSnapshot;
     const snapshotDate = typeof snapshot?.exportedAt === 'string' && Number.isFinite(Date.parse(snapshot.exportedAt))
       ? snapshot.exportedAt.slice(0, 10) : t('reader.sourceSnapshot.unknown', STATE.settings.lang);
@@ -641,6 +658,7 @@ searchDialog.addEventListener('click', (e) => { if (e.target === searchDialog) s
 
 async function openSearch() {
   const [manifest, index] = await Promise.all([fetchManifest(), fetchSearchIndex()]);
+  for (const item of index.evidence || []) publicSearch.evidence(item);
   for (const article of index.articles) publicSearch.article(article, [...searchBodies].filter(([key])=>key.startsWith(`${article.id}:`)).map(([,body])=>body).join(' '));
   publicActivityStore().refresh();
   preloadCorpus().then(corpus => {
@@ -672,11 +690,14 @@ function renderSearchResults(q) {
   searchHint.textContent = q
     ? (list.length === 1 ? t('search.results.one', STATE.settings.lang) : t('search.results.many', STATE.settings.lang, { count: list.length }))
     : t('search.all', STATE.settings.lang);
-  searchHint.textContent += ' · Public articles and loaded research records. Open Research activity to load the archive.';
+  searchHint.textContent += ' · Public articles, replays and loaded research records. Open Research activity to load the archive.';
   for (const a of list.slice(0, 30)) {
     const li = el('li');
     const link = el('a', { href: a.route,
       onclick: () => searchDialog.close() });
+    const label = STATE.manifest?.statuses?.[a.status]?.label;
+    if (label) link.append(el('div', { class: 'r-verdict' }, t(label, STATE.settings.lang)));
+    if (a.editorialCorrection) link.append(el('div', { class: 'r-verdict' }, 'Editorial correction · ' + a.editorialCorrection.date));
     link.append(el('div', { class: 'r-title' }, t(a.title, STATE.settings.lang)));
     if (a.subtitle) link.append(el('div', { class: 'r-sub' }, t(a.subtitle, STATE.settings.lang)));
     li.append(link);

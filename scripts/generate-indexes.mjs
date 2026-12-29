@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { alloySearchEntry, editorialCorrection, EVIDENCE_PATH } from './evidence.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,8 @@ function statusLabel(catalog, status) {
   return text ? `${text} (\`${status}\`)` : `\`${status}\``;
 }
 
-export function generateLlmsFull(catalog, ontology) {
+export function generateLlmsFull(catalog, ontology, articles = []) {
+  const corrections = new Set(articles.filter(a => a.editorialCorrection).map(a => a.id));
   const entries = validateCatalog(catalog);
   const lines = [
     '# Lupine Science Agent Guide and Complete Library Index',
@@ -78,6 +80,7 @@ export function generateLlmsFull(catalog, ontology) {
       `- ID: \`${entry.id}\``,
       `- Category: \`${entry.category}\``,
       `- Status: ${statusLabel(catalog, entry.status)}`,
+      ...(corrections.has(entry.id) ? ['- Editorial correction on 28 December 2026. Claims of measured or compounded savings from shared selections were withdrawn. See /evidence/#corrections.'] : []),
       `- Tags: ${entry.tags.length ? entry.tags.map((tag) => `\`${tag}\``).join(', ') : '(none)'}`,
       `- Library route: ${LIBRARY_ORIGIN}/#/read/${encodeURIComponent(entry.id)}`,
       `- Machine-readable article: ${LIBRARY_ORIGIN}/data/${encodeURIComponent(entry.id)}.json`,
@@ -88,6 +91,8 @@ export function generateLlmsFull(catalog, ontology) {
   lines.push(
     '## Structured Files',
     '',
+    '- Replays and corrections including FCC-ALLOY-01 at /evidence/',
+    `- Pinned revisions, article checksums and editorial corrections at ${EVIDENCE_PATH}`,
     '- Short guide: /llms.txt',
     '- Full guide and complete index: /llms-full.txt',
     '- Search index: /data/search-index.json',
@@ -125,7 +130,7 @@ export function generateSearchIndex(catalog) {
 
 export function generateSitemap(catalog) {
   const entries = validateCatalog(catalog);
-  const staticRoutes = ['/', '/llms.txt', '/llms-full.txt', '/brand.json', '/data/library.json', '/data/search-index.json'];
+  const staticRoutes = ['/', '/evidence/', EVIDENCE_PATH, '/llms.txt', '/llms-full.txt', '/brand.json', '/data/library.json', '/data/search-index.json'];
   const locations = [
     ...staticRoutes.map((route) => `${LIBRARY_ORIGIN}${route}`),
     ...entries.map((entry) => `${LIBRARY_ORIGIN}/data/${encodeURIComponent(entry.id)}.json`),
@@ -139,14 +144,21 @@ export function generateSitemap(catalog) {
   ].join('\n');
 }
 
-export function writeMachineIndexes({ catalog, ontology, outputRoot }) {
+export function writeMachineIndexes({ catalog, ontology, outputRoot, articles }) {
+  const search = generateSearchIndex(catalog);
+  const byId = new Map(articles.map(a => [a.id, a]));
+  for (const entry of search.articles) {
+    const article = byId.get(entry.id);
+    if (article?.editorialCorrection) entry.editorialCorrection = article.editorialCorrection;
+  }
+  search.evidence = [alloySearchEntry()];
   const dataDir = path.join(outputRoot, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(path.join(outputRoot, 'llms-full.txt'), generateLlmsFull(catalog, ontology));
+  fs.writeFileSync(path.join(outputRoot, 'llms-full.txt'), generateLlmsFull(catalog, ontology, articles));
   fs.writeFileSync(path.join(outputRoot, 'sitemap.xml'), generateSitemap(catalog));
   fs.writeFileSync(
     path.join(dataDir, 'search-index.json'),
-    `${JSON.stringify(generateSearchIndex(catalog), null, 2)}\n`,
+    `${JSON.stringify(search, null, 2)}\n`,
   );
 }
 
@@ -155,6 +167,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/latest/manifest.json'), 'utf8'));
   const ontology = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/ontology/lupine-ontology.json'), 'utf8'));
   const outputRoot = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, 'dist');
-  writeMachineIndexes({ catalog: manifest.catalog, ontology, outputRoot });
+  const articles = manifest.catalog.entries.filter(a => a.id.startsWith('savings-')).map(({ id, source }) => ({
+    id, editorialCorrection: editorialCorrection({ id, html: fs.readFileSync(path.join(ROOT, 'content/latest', source), 'utf8') }),
+  }));
+  writeMachineIndexes({ catalog: manifest.catalog, ontology, outputRoot, articles });
   console.log(`Generated machine indexes for ${manifest.catalog.entries.length} articles in ${outputRoot}`);
 }

@@ -116,3 +116,11 @@ html[data-view="research"] .research-activity-card{margin:20px 0;padding:24px;bo
 .reader-source-snapshot{font:11px/1.6 var(--font-mono);color:#a8b9d0;max-width:80ch;margin:16px 0 0}
 .reader-source-snapshot a,.reader-source-snapshot a:visited{color:#bdd3ee;text-underline-offset:3px}
 .reader-source-snapshot a:focus-visible{outline:2px solid #bcc9ff;outline-offset:4px}
+
+/* The evidence shortcut also works when the field has no matching article. */
+.knowledge-field .field-handle { opacity: 1; color: #b9cadd; }
+.field-handle .field-evidence { color: #d9e3ff; }
+.field-handle a { display: inline-flex; align-items: center; min-height: 30px; }
+@media (max-width: 700px) {
+  .knowledge-field .field-handle { left: 3%; right: 3%; gap: 4px; padding: 4px 6px; letter-spacing: 0; }
+}

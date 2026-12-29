@@ -14,6 +14,19 @@ The science itself (claims, ledgers, papers, raw evidence) lives in
 [lupine-rhizo](https://github.com/alexwelcing/lupine-rhizo) and arrives here as
 a versioned, hash-checked bundle.
 
+## Check a result
+
+[Replays and corrections](https://library.lupine.science/evidence/) works
+without JavaScript. The [evidence catalog](https://library.lupine.science/data/evidence.v1.json)
+maps each article to its reviewed revision and Markdown SHA-256. Check
+`status` and `editorialCorrection` separately. A correction may withdraw one
+claim without assigning a new verdict to the entire article.
+
+FCC-ALLOY-01 is a retrospective replay from the [public Rhizo kit](https://github.com/alexwelcing/lupine-rhizo/tree/7bb1684d64dd654eb5e7996e0189f956217203ab/replication/alloy-lattice).
+Use the checkout and commands listed for each replay. The Library caches
+the instructions and aggregate files. Repeating the calculations offline
+requires the corresponding checkout and its pinned inputs.
+
 ## Quick start
 
 ```bash
