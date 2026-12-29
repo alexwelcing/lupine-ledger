@@ -159,7 +159,9 @@ function defaultModeForFocus(focusId) {
 export function parseHashRoute(hash) {
   const hashPath = String(hash || '#/').split('?')[0];
   const [, path = '', arg = ''] = hashPath.match(/^#\/?([^/]*)\/?(.*)?$/) || [];
-  return { path, arg };
+  // Older published articles link to #/article/:id. Keep the same reader
+  // and its current-catalog check for these links and saved bookmarks.
+  return { path: path === 'article' ? 'read' : path, arg };
 }
 
 export function parseKnowledgeGraphHash(hash) {

@@ -9,6 +9,13 @@ test('parseHashRoute keeps graph query parameters out of the route name', () => 
   assert.deepEqual(parseHashRoute('#/graph/article-one?mode=local'), { path: 'graph', arg: 'article-one' });
 });
 
+test('historical article links enter the existing catalog-checked reader', () => {
+  for (const id of ['formal-audit', 'formal-vision', 'formal-methodology', 'formal-hypotheses', 'synthetic-removed']) {
+    assert.deepEqual(parseHashRoute('#/article/' + id + '?passage=a'), parseHashRoute('#/read/' + id));
+  }
+  assert.equal(parseHashRoute('#/articles/formal-audit').path, 'articles');
+});
+
 test('parseKnowledgeGraphHash restores graph focus and filter state', () => {
   assert.deepEqual(parseKnowledgeGraphHash('#/graph'), {
     initialFocus: '',

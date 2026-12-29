@@ -511,7 +511,7 @@ async function renderReader(id, passage = '') {
     // Restore scroll position if partially read
     const p = STATE.progress[id];
     if (passage) {
-      requestAnimationFrame(() => scrollReaderPassage(body, passage));
+      requestAnimationFrame(() => scrollReaderPassage(body, passage, article.toc));
     } else if (p && p.scrollTop) {
       // Wait for layout
       requestAnimationFrame(() => window.scrollTo({ top: p.scrollTop, behavior: 'instant' }));
