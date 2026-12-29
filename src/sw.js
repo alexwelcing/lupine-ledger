@@ -25,6 +25,10 @@ const SHELL_ASSETS = [
   '/evidence/',
   '/evidence.css',
   '/data/evidence.v1.json',
+  '/replays/fcc-alloy-01.v1.zip',
+  '/replays/fcc-alloy-01.v1.json',
+  '/replays/public-replay-2026-12-28.v1.zip',
+  '/replays/public-replay-2026-12-28.v1.json',
   '/data/fcc-alloy-01.v1.json',
   '/data/public-replay-2026-12-28.json',
   '/app.js',
@@ -140,6 +144,12 @@ self.addEventListener('fetch', (event) => {
   // the cache answers only when the network is unavailable (offline reading).
   if (url.pathname.startsWith('/data/')) {
     event.respondWith(networkFirst(DATA_CACHE, req));
+    return;
+  }
+
+  // Never substitute the app shell for a missing download.
+  if (url.pathname.startsWith('/replays/')) {
+    event.respondWith(networkFirst(SHELL_CACHE, req));
     return;
   }
 

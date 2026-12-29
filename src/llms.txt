@@ -21,6 +21,11 @@ for each. Evidence before claim.
 - Pinned sources, checksums and offline commands https://library.lupine.science/data/evidence.v1.json
 - FCC-ALLOY-01 retrospective lattice comparison https://library.lupine.science/evidence/#fcc-alloy-01
 
+Each replay's starter object gives the ZIP URL, byte count, SHA-256 and a
+separate manifest URL and hash. Each manifest lists commit-pinned file URLs,
+sizes, SHA-256 hashes and whether the ZIP includes the file. Source inputs
+stay upstream. Verify the archive before using the helper.
+
 An editorial correction can affect one statement without changing the article's
 result status. Check both fields. FCC-ALLOY-01 is a separate replay record.
 

@@ -38,3 +38,7 @@ footer { color: #afbdd1; font-size: .87em; margin-bottom: 2em; }
   li { display: block; }
   .references { gap: 1.5em; }
 }
+.starter { margin-top: .65em; padding: 1em 0 0; border-top: 1px solid var(--line); }
+.starter p { font-size: .88em; margin: .45em 0 0; }
+.download { padding: 0 1em; border-radius: .45em; background: #c5d4ff; color: #102134; text-decoration: none; }
+.download:hover { background: white; color: #102134; }

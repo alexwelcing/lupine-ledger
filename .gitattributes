@@ -4,3 +4,6 @@ src/health text eol=lf
 
 # Keep byte-pinned public aggregates stable across checkouts.
 content/replays/*.json text eol=lf
+# Reproducible text members of the public replay starters.
+scripts/prepare-replay.py text eol=lf
+LICENSE text eol=lf

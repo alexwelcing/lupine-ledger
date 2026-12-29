@@ -27,9 +27,12 @@ function manifestFor(r, aggregate) {
     if (alloy && path.startsWith('data/')) revision = r.archiveRevision;
     if (alloy && /\/(PROTOCOL\.md|references\.json)$/.test(path)) revision = r.protocolRevision;
     if (r.inputs?.some(input => input.path === path)) revision = r.inputRevision;
+    if (!/^[a-f0-9]{40}$/.test(revision) || !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)+$/.test(path)) {
+      throw Error('Invalid replay source ' + path);
+    }
     return { path, bytes, sha256, url: raw + revision + '/' + path, included: path === includedPath };
   });
-  const scripts = r.commands.map(command => command.split(' ')[3]);
+  const scripts = r.commands.map(command => /^python3 -I -B ([a-z0-9_/-]+\.py)(?: -v)?$/.exec(command)?.[1]);
   if (scripts.length !== 2 || scripts.some(path => !files.some(f => f.path === path && path.endsWith('.py'))) ||
       files.find(f => f.path === scripts[0])?.sha256 !== r.verifierSha256 ||
       files.find(f => f.included)?.sha256 !== r.recordSha256 || sha(aggregate) !== r.recordSha256) {
@@ -46,7 +49,7 @@ ${r.scope}
 
 Before running code, compare the ZIP's SHA-256 with the value at
 https://library.lupine.science/evidence/ and inspect prepare.py and manifest.json.
-A checksum establishes byte identity. It is not a signature.
+A checksum establishes byte identity. It does not authenticate the publisher.
 
 Use Python ${r.python} with the standard library. Open a terminal in this extracted
 folder. The ZIP contains the published result. The remaining ${extra.fetchFiles} files

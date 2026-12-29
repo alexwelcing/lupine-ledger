@@ -444,7 +444,9 @@ async function renderReader(id, passage = '') {
     const entry = m.articles.find(a => a.id === article.id);
     const status = m.statuses?.[entry?.status];
     if (status) meta.prepend(el('strong', {}, t(status.label, STATE.settings.lang)));
-    meta.append(el('a', { href: '/evidence/' }, 'Replays & corrections'));
+    meta.append(article.replay
+      ? el('a', { href: '/evidence/#december-replay' }, 'Replay files & instructions')
+      : el('a', { href: '/evidence/' }, 'Replays & corrections'));
     head.append(meta);
     if (entry?.editorialCorrection) {
       const note = el('p', { class: 'reader-correction' }, 'Editorial correction · ' + entry.editorialCorrection.date + '. ',

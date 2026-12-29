@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { starter, basePath } from './portable-replays.mjs';
 import { REPLAY_ID, REPLAY_RELEASE, REPLAY_SOURCE } from './public-replay.mjs';
 
 export const EVIDENCE_PATH = '/data/evidence.v1.json';
@@ -59,7 +60,7 @@ export function editorialCorrection({ id, html }) {
   };
 }
 
-export function evidenceCatalog(manifest, alloy, replay) {
+export function evidenceCatalog(manifest, alloy, replay, emit = () => {}) {
   const snapshot = manifest.sourceSnapshot;
   const revision = snapshot.source.commit;
   if (snapshot.source.dirty !== false || !/^[a-f0-9]{40}$/.test(revision) ||
@@ -72,7 +73,7 @@ export function evidenceCatalog(manifest, alloy, replay) {
     json: origin + '/data/' + encodeURIComponent(a.id) + '.json',
     sourceUrl: a.sourceUrl, sourceSha256: a.sourceSha256,
   }));
-  const replays = [alloy.record];
+  const replays = [{ ...alloy.record }];
   if (replay) {
     const article = articles.find(a => a.id === REPLAY_ID);
     replays.push({
@@ -84,6 +85,12 @@ export function evidenceCatalog(manifest, alloy, replay) {
       python: '3.10+',
       commands: ['python3 -I -B tools/verify_public_replays.py', 'python3 -I -B python/tests/test_public_replays.py'],
     });
+  }
+  for (const r of replays) {
+    const kit = starter(r, r.id === REPLAY_ID ? replay.bytes : alloy.bytes);
+    r.starter = kit.metadata;
+    emit(basePath(r.id) + '.zip', kit.bytes);
+    emit(basePath(r.id) + '.json', kit.text);
   }
   return { schema: 'lupine.library-evidence.v1', sourceSnapshot: snapshot,
     corrections: 'https://lupine.science/corrections/', replays, articles };
@@ -102,9 +109,29 @@ function instructions(r) {
     : `<dt>Archive revision</dt><dd><code>${r.archiveRevision}</code></dd>
       <dt>Frozen protocol revision</dt><dd><code>${r.protocolRevision}</code></dd>` +
       file('Protocol', r.protocol, r.protocolSha256) + file('12 input hashes', r.inputList, r.inputListSha256);
-  return `<details><summary>Verify offline · Python ${r.python}</summary>
-    <p>Download the <a href="${rhizo}/tree/${r.revision}">pinned Rhizo checkout</a> first.
-    From its root, use LF line endings and run both commands offline. Python’s standard library is enough.</p>
+  const kit = r.starter;
+  const label = r.id === REPLAY_ID ? 'December checks' : r.id;
+  const size = n => n < 1_000_000 ? Math.ceil(n / 1000) + ' kB' : (n / 1_000_000).toFixed(2) + ' MB';
+  return `<div class="starter">
+    <div class="links"><a class="download" download href="${local(kit.url)}" aria-label="Download starter ZIP for ${label}">Download starter ZIP · ${size(kit.bytes)}</a>
+    <a href="${local(kit.manifest)}" aria-label="File list and SHA-256 for ${label}">File list and SHA-256</a></div>
+    <p>Includes the published result, instructions and a Python helper. To repeat the calculation, fetch ${kit.fetchFiles} more files (${size(kit.fetchBytes)}) once or use a local Rhizo checkout.</p>
+  </div>
+  <details><summary>Verify offline · Python ${r.python}</summary>
+    <p>Compare the ZIP’s SHA-256 below before extracting. Read README.txt, the file list and prepare.py. Check the <a href="${r.attribution || r.article}">source terms</a> before downloading inputs.</p>
+    <pre><code>python3 -I -B -c "import hashlib; print(hashlib.sha256(open('${kit.url.split('/').at(-1)}', 'rb').read()).hexdigest())"</code></pre>
+    <dl><dt>Starter ZIP SHA-256</dt><dd><code>${kit.sha256}</code></dd>
+    <dt>File list SHA-256</dt><dd><code>${kit.manifestSha256}</code></dd></dl>
+    <p>Choose one setup command. In the extracted folder, use the first to download and verify missing files from pinned GitHub revisions. The two source programs run only when you request it.</p>
+    <pre><code>python3 -I -B prepare.py --fetch</code></pre>
+    <p>With a <a href="${rhizo}/tree/${r.revision}">pinned Rhizo checkout</a>, skip the download and supply its root folder. Use LF line endings.</p>
+    <pre><code>python3 -I -B prepare.py --from-checkout /path/to/lupine-rhizo</code></pre>
+    <p>Disconnect and check the files. After reviewing both Python programs, run the second command to repeat the calculation and tests.</p>
+    <pre><code>python3 -I -B prepare.py
+python3 -I -B prepare.py --run</code></pre>
+    <p>Keep the entire folder for future offline runs. A mismatch stops the replay. Extract a fresh copy if a file has changed.</p>
+    <h3>Original commands and sources</h3>
+    <p>Run these directly from the pinned checkout or the prepared <code>sources</code> folder.</p>
     <pre><code>${r.commands.join('\n')}</code></pre>
     <p>Compare SHA-256 against file bytes, including the final newline. GitHub’s file preview is HTML.</p>
     <dl><dt>Checkout revision</dt><dd><code>${r.revision}</code></dd>
@@ -179,7 +206,8 @@ Lupine Science · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4
 
 export function writeEvidence(dist, manifest, replay) {
   const alloy = readAlloy();
-  const catalog = evidenceCatalog(manifest, alloy, replay);
+  mkdirSync(join(dist, 'replays'), { recursive: true });
+  const catalog = evidenceCatalog(manifest, alloy, replay, (path, bytes) => writeFileSync(join(dist, path), bytes));
   mkdirSync(join(dist, 'evidence'), { recursive: true });
   writeFileSync(join(dist, ALLOY_PATH), alloy.bytes);
   writeFileSync(join(dist, EVIDENCE_PATH), JSON.stringify(catalog, null, 2) + '\n');

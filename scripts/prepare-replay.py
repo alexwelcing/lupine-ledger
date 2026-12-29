@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+from http.client import HTTPException
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import subprocess
 import sys
 from urllib.error import HTTPError
@@ -40,6 +42,9 @@ def read_verified(stream, item):
 def prepare(manifest, args):
     source = args.checkout.resolve(strict=True) if args.checkout else None
     opener = build_opener(NoRedirect()) if args.fetch else None
+    # Validate every existing file before contacting the source. An interrupted
+    # preparation can resume without replacing local files or fetching duplicates.
+    missing = []
     for item in manifest["files"]:
         name = item["path"]
         dest = checked_path(ROOT, "sources/" + name)
@@ -51,6 +56,9 @@ def prepare(manifest, args):
             continue
         if item["included"]:
             raise ValueError(f"Missing bundled result {name}. Extract a new copy of the ZIP.")
+        missing.append((item, dest))
+    for item, dest in missing:
+        name = item["path"]
         if source:
             original = checked_path(source, name)
             if not original.is_file():
@@ -66,7 +74,7 @@ def prepare(manifest, args):
                     data = read_verified(stream, item)
             except HTTPError as error:
                 raise ValueError(f"HTTP {error.code} for {name}. Retry later or use --from-checkout.") from error
-            except OSError as error:
+            except (OSError, HTTPException) as error:
                 raise ValueError(f"Download failed for {name}. Retry later or use --from-checkout.") from error
         else:
             raise ValueError(f"Missing {name}. Prepare with --fetch or --from-checkout first.")
@@ -92,8 +100,18 @@ def main():
         raise ValueError("Use Python " + ".".join(map(str, manifest["python"])) + " or newer.")
     prepare(manifest, args)
     if args.run:
-        for script in manifest["scripts"]:
-            subprocess.run([sys.executable, "-I", "-B", script], cwd=ROOT / "sources", check=True)
+        # Run only verified bytes, without neighboring files or Python bytecode
+        # caches that may have been added since the initial preparation.
+        with TemporaryDirectory() as folder:
+            for item in manifest["files"]:
+                name = item["path"]
+                with checked_path(ROOT, "sources/" + name).open("rb") as stream:
+                    data = read_verified(stream, item)
+                target = Path(folder) / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            for script in manifest["scripts"]:
+                subprocess.run([sys.executable, "-I", "-B", script], cwd=folder, check=True)
 
 
 if __name__ == "__main__":
