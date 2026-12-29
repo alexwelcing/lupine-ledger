@@ -286,6 +286,30 @@ try {
   await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.empty a[href="#/tags"]'))`), 'current catalog link');
   assert.equal(await cdp.evaluate(`Boolean(window.__qaRetiredFetch)`), false, 'do not request retired files');
 
+  await cdp.evaluate(`location.hash = '#/read/formal-vision'`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.reader .content a[href="/#/article/formal-audit"]'))`), 'published formal audit link');
+  await cdp.evaluate(`document.querySelector('.reader .content a[href="/#/article/formal-audit"]').click()`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.reader-checksum a[href="/data/formal-audit.json"]'))`), 'original article route');
+
+  await cdp.evaluate(`location.hash = '#/read/methodology'`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.reader .content a[href="#/read/ai-and-data#amendments"]'))`), 'published amendments link');
+  await cdp.evaluate(`document.querySelector('.reader .content a[href="#/read/ai-and-data#amendments"]').click()`);
+  await waitFor(() => cdp.evaluate(`(() => {
+    const top = document.querySelector('.reader .content #amendments')?.getBoundingClientRect().top;
+    return top >= 0 && top < innerHeight;
+  })()`), 'article and heading from a Markdown section link');
+
+  await cdp.evaluate(`location.hash = '#/article/synthetic-removed'`);
+  await waitFor(() => cdp.evaluate(`Boolean(document.querySelector('.empty a[href="#/tags"]'))`), 'retired legacy article');
+  assert.equal(await cdp.evaluate(`Boolean(window.__qaRetiredFetch)`), false, 'old links also respect catalog removals');
+
+  await cdp.evaluate(`location.hash = '#/read/changelog?passage=2026-06-02-correction-retracting-bounding-the-day-s-ribbon-overclaims'`);
+  await waitFor(() => cdp.evaluate(`(() => {
+    const heading = document.querySelector('.reader .content [id^="2026-06-02-correction-retracting-"]');
+    const top = heading?.getBoundingClientRect().top;
+    return top >= 0 && top < innerHeight;
+  })()`), 'correction heading via published contents ID');
+
   console.log('[ok] graph race/history/zh/touch and reader HTML fallback browser checks passed.');
 } finally {
   cdp?.close();

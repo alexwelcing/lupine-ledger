@@ -159,6 +159,12 @@ function defaultModeForFocus(focusId) {
 export function parseHashRoute(hash) {
   const hashPath = String(hash || '#/').split('?')[0];
   const [, path = '', arg = ''] = hashPath.match(/^#\/?([^/]*)\/?(.*)?$/) || [];
+  // Older published articles link to #/article/:id. Keep the same reader
+  // and its current-catalog check for these links and saved bookmarks.
+  if (path === 'article' || path === 'read') {
+    // The Markdown exporter keeps section references as #/read/id#heading.
+    return { path: 'read', arg: arg.split('#')[0] };
+  }
   return { path, arg };
 }
 
