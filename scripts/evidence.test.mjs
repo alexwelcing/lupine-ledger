@@ -62,11 +62,11 @@ test('all source identities and verdicts survive, editorial scope stays distinct
     if (a.editorialCorrection) {
       assert.equal(a.status, null);
       assert.equal(a.editorialCorrection.replayId, catalog.replays[1].id);
-      assert.ok(html.includes(a.reader));
+      assert.ok(html.includes('href="/#/read/' + a.id + '"'));
       assert.throws(() => editorialCorrection({ ...page, html: page.html.replace('withdrawn', 'gone') }), /Missing reviewed correction/);
     }
     if (['failed', 'refuted', 'abstained', 'self-corrected'].includes(a.status)) {
-      assert.ok(html.includes(a.reader) && html.includes(a.sourceUrl));
+      assert.ok(html.includes('href="/#/read/' + a.id + '"') && html.includes(a.sourceUrl));
     }
   }
   const bad = structuredClone(manifest);
@@ -99,6 +99,7 @@ test('exact identifiers and verdicts outrank incidental body matches before and 
 
 test('the static evidence route needs no script, resolves local links and is part of production readback', async () => {
   assert.doesNotMatch(html, /<script|\/blob\/main\//i);
+  assert.doesNotMatch(html, /<a [^>]*href="https:\/\/library\.lupine\.science\//);
   assert.match(html, /0 of 4/);
   assert.match(html, /No measured time or cost saving follows/);
   assert.match(html, /Failed holdout/);

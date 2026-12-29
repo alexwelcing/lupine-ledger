@@ -90,6 +90,9 @@ export function evidenceCatalog(manifest, alloy, replay) {
 }
 
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+// Machine citations are canonical. Reader navigation stays on the current
+// deployment so local, preview and offline visits use the same checked build.
+const local = url => url.slice(origin.length);
 function instructions(r) {
   const file = (label, url, digest) =>
     `<dt><a href="${escape(url)}">${label}</a></dt><dd><code>${digest}</code></dd>`;
@@ -105,7 +108,7 @@ function instructions(r) {
     <pre><code>${r.commands.join('\n')}</code></pre>
     <p>Compare SHA-256 against file bytes, including the final newline. GitHub’s file preview is HTML.</p>
     <dl><dt>Checkout revision</dt><dd><code>${r.revision}</code></dd>
-    ${file('Aggregate JSON', r.record, r.recordSha256)}${file('Verifier', r.verifier, r.verifierSha256)}${inputs}</dl>
+    ${file('Aggregate JSON', local(r.record), r.recordSha256)}${file('Verifier', r.verifier, r.verifierSha256)}${inputs}</dl>
   </details>`;
 }
 
@@ -114,7 +117,7 @@ function render(catalog, statuses, summary, december) {
   const { articles } = catalog;
   const label = status => statuses[status]?.label.en || status;
   const articleLink = a => `<li><a href="${escape(a.sourceUrl)}">${escape(a.title)}</a>
-    <span class="references"><a class="reader-link" href="${a.reader}" aria-label="Read ${escape(a.title)}">Reader</a> <a href="${a.json}" aria-label="JSON for ${escape(a.title)}">JSON</a></span></li>`;
+    <span class="references"><a class="reader-link" href="${local(a.reader)}" aria-label="Read ${escape(a.title)}">Reader</a> <a href="${local(a.json)}" aria-label="JSON for ${escape(a.title)}">JSON</a></span></li>`;
   const notices = articles.filter(a => a.editorialCorrection);
   const outcomes = ['failed','abstained','refuted','self-corrected','withdrawn'].map(status => {
     const matches = articles.filter(a => a.status === status);
@@ -146,7 +149,7 @@ ${checks ? '<a href="#december-replay">Three checks</a>' : ''}
 <p>It depends on the reference calculation. Along CoNi → CrCoNi → CrFeCoNi, how many models moved farther from the tabulated lattice parameter at both steps?</p>
 <dl class="comparison">${groups}<div><dt>Both references</dt><dd>${summary.increase_against_both_DFT.length} of ${modelCount}</dd></div></dl>
 <p>Only CHGNet against OpenMX kept both increases under the reference sensitivity check. The cells differ as well as the compositions. This one series cannot isolate the effect of adding an element or establish force accuracy.</p>
-<div class="links"><a href="${alloy.study}">Explore the study ↗</a><a href="${alloy.article}">Pinned report</a><a href="${alloy.record}">Result JSON</a><a href="${alloy.attribution}">Sources and licenses</a></div>
+<div class="links"><a href="${alloy.study}">Explore the study ↗</a><a href="${alloy.article}">Pinned report</a><a href="${local(alloy.record)}">Result JSON</a><a href="${alloy.attribution}">Sources and licenses</a></div>
 ${instructions(alloy)}
 </article>
 ${checks ? `<article id="december-replay">
@@ -157,7 +160,7 @@ ${checks ? `<article id="december-replay">
 <li><strong>Projected counts.</strong> Sharing selections across 29 paths reduced the projected count from ${december.z1.projected_evaluation_counts.available.separate} to ${december.z1.projected_evaluation_counts.available.shared}. No measured time or cost saving follows.</li>
 <li><strong>Failed holdout.</strong> All four adsorption corrections increased mean absolute error on the same ${december.z3.holdout} held-out cases. None met the ${december.z3.gate_eV} eV gate.</li>
 </ul>
-<div class="links"><a class="reader-link" href="/#/read/${REPLAY_ID}">Read the three checks</a><a href="${checks.article}">Pinned report and citations</a><a href="${checks.record}">Result JSON</a></div>
+<div class="links"><a class="reader-link" href="/#/read/${REPLAY_ID}">Read the three checks</a><a href="${checks.article}">Pinned report and citations</a><a href="${local(checks.record)}">Result JSON</a></div>
 ${instructions(checks)}</article>` : ''}
 <article id="outcomes"><h2>Negative results and revisions</h2>
 <p>Each title opens the source at the published revision. The labels below come from the article catalog.</p>
