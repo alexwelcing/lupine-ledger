@@ -164,7 +164,7 @@ function render(catalog, statuses, summary, december) {
 <link rel="canonical" href="${origin}/evidence/">
 <link rel="alternate" type="application/json" href="${EVIDENCE_PATH}" title="Evidence catalog">
 <link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/evidence.css">
-<noscript><style>.reader-link{display:none}</style></noscript>
+<noscript><style>.reader-link{display:none!important}</style></noscript>
 </head><body>
 <header><a href="/">Lupine Library</a><a href="${EVIDENCE_PATH}">Catalog JSON ↓</a></header>
 <main>

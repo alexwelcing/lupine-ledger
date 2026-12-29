@@ -145,6 +145,8 @@ test('exact identifiers and verdicts outrank incidental body matches before and 
 
 test('the static evidence route needs no script, resolves local links and is part of production readback', async () => {
   assert.doesNotMatch(html, /<script|\/blob\/main\//i);
+  // Override the more specific .references a and .links a display rules.
+  assert.ok(html.includes('<noscript><style>.reader-link{display:none!important}</style></noscript>'));
   assert.doesNotMatch(html, /<a [^>]*href="https:\/\/library\.lupine\.science\//);
   assert.match(html, /0 of 4/);
   assert.match(html, /No measured time or cost saving follows/);
