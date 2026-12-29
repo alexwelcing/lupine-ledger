@@ -10,8 +10,9 @@ import { RECORD_NAME, REPLAY_ID } from './public-replay.mjs';
 const origin = 'https://library.lupine.science';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const manifest = JSON.parse(readFileSync(new URL('../content/latest/manifest.json', import.meta.url)));
+const reviewedArticles = new Set([REPLAY_ID, 'conjecture-ledger', 'hyp-cross-mlip-orthogonal-errors', 'changelog']);
 const sources = manifest.catalog.entries.map(a => a.id)
-  .filter(id => id === REPLAY_ID || /^savings-[a-z0-9-]+$/.test(id));
+  .filter(id => reviewedArticles.has(id) || /^savings-[a-z0-9-]+$/.test(id));
 const index = '/data/library.json';
 const paths = [index, '/health', '/', '/sw.js', '/app.js', '/researchWorkspace.js',
   '/knowledgeGraphView.js', '/readerPassage.js',

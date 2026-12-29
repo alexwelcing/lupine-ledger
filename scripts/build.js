@@ -136,6 +136,12 @@ const IMPLEMENTATION_SOURCES = new Set([
   'glim-think/docs/model-operations.md',
   '.github/workflows/glim-think-evolver.yml',
 ]);
+// Pin only the reviewed moving references. The earlier article and original
+// measurement links deliberately point to a different archive revision.
+const SNAPSHOT_REFERENCES = new Set([
+  'https://github.com/alexwelcing/lupine-rhizo/blob/main/docs/science/elastic-cohorts.md',
+  'https://github.com/alexwelcing/lupine-rhizo/tree/main/replication/alloy-lattice',
+]);
 const HAS_REPLAY = CATALOG.entries.some(e => e.id === REPLAY_ID);
 
 function rewriteInternalLinks(html, sourcePath) {
@@ -144,6 +150,9 @@ function rewriteInternalLinks(html, sourcePath) {
     const rawHref = href.trim();
     if (rawHref === REPLAY_SOURCE && HAS_REPLAY) {
       return `<a ${before}href="#/read/${REPLAY_ID}"${after}>`;
+    }
+    if (RHIZO_BLOB && SNAPSHOT_REFERENCES.has(rawHref)) {
+      return `<a ${before}href="${rawHref.replace('/main/', '/' + CONTENT_VERSION + '/')}"${after}>`;
     }
     if (!rawHref || rawHref.startsWith('#') || /^[a-z][a-z0-9+.-]:/i.test(rawHref)) {
       return match;

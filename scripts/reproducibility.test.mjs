@@ -142,7 +142,8 @@ test('Pages fingerprint catches stale releases and changed files even under the 
   const expected = await fingerprint(local, version);
   assert.equal((await fingerprint(local, version)).fingerprint, expected.fingerprint);
   await assert.rejects(fingerprint(local, 'stale'), /Unexpected Library revision/);
-  for (const file of ['/data/savings-dft-systems.json', '/data/' + RECORD_NAME, '/data/corpus.json']) {
+  for (const file of ['/data/savings-dft-systems.json', '/data/' + RECORD_NAME, '/data/corpus.json',
+    '/data/conjecture-ledger.json', '/data/hyp-cross-mlip-orthogonal-errors.json', '/data/changelog.json']) {
     const altered = await fingerprint(path => path === file ? Buffer.from('stale') : local(path), version);
     assert.notEqual(altered.fingerprint, expected.fingerprint);
   }

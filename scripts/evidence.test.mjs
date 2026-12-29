@@ -33,6 +33,8 @@ test('the FCC replay is a separate pinned public record and the December aggrega
   assert.equal(summary.increase_against_both_DFT.length, 0);
   assert.deepEqual(summary.OpenMX.both_positive_under_stress, ['chgnet']);
   assert.equal(december.recordSha256, sha(readReplay().bytes));
+  assert.equal(december.article, 'https://github.com/alexwelcing/lupine-rhizo/blob/' +
+    december.revision + '/docs/releases/replay-2026-12-28.md');
   assert.equal(december.inputs.length, 7);
   assert.notEqual(december.inputRevision, december.revision);
   for (const r of catalog.replays) {
@@ -43,6 +45,33 @@ test('the FCC replay is a separate pinned public record and the December aggrega
   for (const path of ['replication', 'data/candidates','tools/verify_public_replays.py']) {
     assert.ok(!existsSync(new URL('../dist/' + path, import.meta.url)));
   }
+});
+
+test('the elastic correction keeps its signed values, prior article and distinct archive and audit pins', () => {
+  const id = 'hyp-cross-mlip-orthogonal-errors';
+  const page = json('/data/' + id + '.json');
+  const ledger = json('/data/conjecture-ledger.json');
+  const rhizo = 'https://github.com/alexwelcing/lupine-rhizo/';
+  const archive = rhizo + 'blob/067609a577c7006252486d2a8ac24d178a835b8e/';
+  const snapshot = manifest.sourceSnapshot.source.commit;
+  for (const list of [manifest, catalog, index]) {
+    assert.equal(list.articles.find(a => a.id === id).status, 'self-corrected');
+  }
+  assert.match(page.html, /Self-corrected on 29 December 2026/);
+  assert.match(page.html, /We withdraw that interpretation/);
+  assert.match(ledger.html, /Cross-MLIP orthogonal error modes<\/a><\/td>\s*<td[^>]*><strong>Self-corrected/);
+  assert.equal(ledger.html.split('href="#/read/' + id + '"').length - 1, 2);
+  for (const value of ['+0.998584', '−0.397801', '+0.782522']) {
+    assert.ok(page.html.includes(value) && ledger.html.includes(value), value);
+  }
+  for (const file of ['docs/conjectures/cross-mlip-orthogonal-errors.md',
+    'replication/error-geometry/data/anchors/mace_results.json',
+    'replication/error-geometry/data/anchors/chgnet_results.json',
+    'archive/2026-07-01/mlip_immi/cross_mlip_alignment_ingest.json']) {
+    assert.ok(page.html.includes('href="' + archive + file + '"'), file);
+  }
+  assert.ok(page.html.includes('href="' + rhizo + 'blob/' + snapshot + '/docs/science/elastic-cohorts.md"'));
+  assert.ok(json('/data/changelog.json').html.includes('href="' + rhizo + 'tree/' + snapshot + '/replication/alloy-lattice"'));
 });
 
 test('matched geometry links stay outside the arithmetic replay and its downloads', () => {
@@ -116,6 +145,8 @@ test('exact identifiers and verdicts outrank incidental body matches before and 
 
 test('the static evidence route needs no script, resolves local links and is part of production readback', async () => {
   assert.doesNotMatch(html, /<script|\/blob\/main\//i);
+  // Override the more specific .references a and .links a display rules.
+  assert.ok(html.includes('<noscript><style>.reader-link{display:none!important}</style></noscript>'));
   assert.doesNotMatch(html, /<a [^>]*href="https:\/\/library\.lupine\.science\//);
   assert.match(html, /0 of 4/);
   assert.match(html, /No measured time or cost saving follows/);
