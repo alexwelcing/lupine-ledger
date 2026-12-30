@@ -6,21 +6,23 @@ reviewed public activity feed; Ledger owns their reader and presentation.
 
 ## Local development and content refresh
 
-Use Git Bash for Node commands on Windows.
+For content review alone, use [the offline bundle check](../README.md#check-an-article-bundle).
+To develop the reader, use Git Bash on Windows and run the following from
+a checkout with the committed articles.
 
 ```sh
 npm ci
-npm run content:sync
-npm run verify
+npm run content:verify
 npm test
-npm run dev
+node scripts/serve.js
 ```
 
 The local reader is `http://localhost:5173`. Check shelves, search, representative
 articles, reader settings, activity states and the service worker. The activity
 panel must remain useful when its public endpoint is unavailable.
 
-`content:sync` copies the science export from
+Only when refreshing content, run `npm run content:sync` before checking it.
+This replaces `content/latest/` with the science export from
 `../lupine-rhizo/exports/library-content/latest`. Set `SCIENCE_REPO` or
 `LIBRARY_CONTENT_EXPORT` to select another reviewed export. Do not hand-edit
 `content/latest/` to change claims; regenerate it from Rhizo. The reviewed
@@ -29,9 +31,11 @@ See [activity operations](research-activity.md) for configuration and freshness.
 
 ## Cloudflare Pages deployment
 
-`.github/workflows/deploy.yml` runs `npm run pages:build` and `npm test` before
-deployment. Main pushes affecting deployable files and explicit workflow
-dispatches can deploy; pull requests verify without deployment credentials.
+The GitHub verify job uses the Ubuntu 26.04 image’s Node 24 and npm 11.
+It runs `npm ci`, `npm run pages:build` and `npm run test:dist` in a fresh
+checkout. Deployment builds separately from the same revision.
+Main pushes affecting deployable files and explicit workflow dispatches can
+deploy. Pull requests verify without deployment credentials.
 Required deployment secrets are `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`.
 
@@ -39,12 +43,24 @@ Required deployment secrets are `CLOUDFLARE_ACCOUNT_ID` and
 CI uses the committed article bundle when the sibling is absent. Set
 `REQUIRE_LIBRARY_CONTENT_EXPORT=1` when a local release must consume that export.
 
-For an authorized direct production release, build first:
+Only the deployment job needs Wrangler. It prepares a separate locked copy
+with install scripts disabled and checks the CLI before the upload step
+receives the Cloudflare variables. Routine reader builds skip this tool.
+
+For an authorized manual release, use Node 24 and npm 11 as in CI. Prepare
+the output and CLI from the repository root with the Cloudflare variables unset.
 
 ```sh
 npm ci
 npm run pages:build
-npm test
+npm run test:dist
+npm ci --prefix scripts/deploy-tools --ignore-scripts
+node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy --help
+```
+
+Then use the existing deployment credentials only for the upload.
+
+```sh
 npm run pages:deploy
 ```
 

@@ -98,41 +98,127 @@ const SHELL_ASSETS = [
   '/reports/assets/mlip/mlip-long-demo-ribbon-prep.json',
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    (async () => {
-      const shell = await caches.open(SHELL_CACHE);
-      const data = await caches.open(DATA_CACHE);
-      // Cache assets one-by-one. cache.addAll() aborts the whole install if
-      // any single asset fails — that would leave users stuck on a previous
-      // service worker, which is the failure mode we are trying to avoid.
-      await Promise.all(SHELL_ASSETS.map(async (url) => {
-        // Offline reads look in DATA_CACHE for every /data/ path.
-        const cache = url.startsWith('/data/') ? data : shell;
-        try { await cache.add(new Request(url, { cache: 'reload' })); }
-        catch (e) { console.warn('[sw] precache miss:', url, e?.message || e); }
-      }));
+// A legacy reader reloads on controllerchange, even during an outbound tap.
+// Reject this attempt before staging anything if a window cannot opt in.
+// Leaving a waiting worker behind can also stall an immediate cross-site Back.
+const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+function ask(target, message) {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const timer = setTimeout(() => finish(null), 1500);
+    function finish(reply) {
+      clearTimeout(timer);
+      port1.close();
+      resolve(reply);
+    }
+    port1.onmessage = event => finish(event.data);
+    try { target.postMessage(message, [port2]); }
+    catch { finish(null); }
+  });
+}
+
+async function protectedReaders() {
+  const readers = await windows();
+  const replies = await Promise.all(readers.map(client => ask(client, 'library:prepare-update')));
+  if (!readers.length || replies.some(reply => reply !== true)) throw Error('Retry on next reader visit');
+  return new Set(readers.map(client => client.id));
+}
+
+async function sameReaders(ready) {
+  const current = await windows();
+  return current.length > 0 && current.every(client => ready.has(client.id));
+}
+
+const catalogPath = '/data/library.json';
+const corpusPath = '/data/corpus.json';
+const graphPath = '/data/knowledge-graph.json';
+function startup(path) {
+  return path === '/' || path === '/index.html' || path.endsWith('.js') ||
+    path === catalogPath || path === corpusPath || path === graphPath;
+}
+
+// Check the stored responses, including the graph used by the installed home.
+async function verifyStartup(shell, data) {
+  const read = async path => (await data.match(path)).json();
+  const [catalog, corpus, graph] = await Promise.all([catalogPath, corpusPath, graphPath].map(read));
+  const english = corpus.articles.filter(a => a.lang === 'en');
+  const byId = new Map(english.map(a => [a.id, a]));
+  const ids = new Set(catalog.articles.map(a => a.id));
+  if (catalog.version !== VERSION || corpus.version !== VERSION || !ids.size ||
+      ids.size !== catalog.articles.length || ids.size !== english.length ||
+      !catalog.articles.every(a => {
+        const article = byId.get(a.id);
+        return article?.html && article.title && Array.isArray(article.toc) &&
+          Number.isFinite(article.words) && Number.isFinite(article.readMinutes) &&
+          a.languages.includes('en') && a.category === article.category &&
+          catalog.categories.some(c => c.id === a.category) &&
+          /^[a-f0-9]{64}$/.test(a.sourceSha256) && article.sourceSha256 === a.sourceSha256;
+      })) throw Error('Inconsistent offline reader data');
+
+  const nodes = new Set(graph.nodes.map(node => node.id));
+  if (graph.schema !== 'lupine-library-knowledge-graph-v1' ||
+      graph.source.commit !== catalog.sourceSnapshot.source.commit ||
+      graph.stats.articleCount !== ids.size || ![...ids].every(id => nodes.has('article:' + id)) ||
+      !graph.links.every(link => nodes.has(link.source) && nodes.has(link.target))) {
+    throw Error('Inconsistent offline graph');
+  }
+  for (const path of SHELL_ASSETS.filter(p => startup(p) && !p.startsWith('/data/'))) {
+    const response = await shell.match(path);
+    const type = response.headers.get('content-type') || '';
+    const text = await response.text();
+    if (path.endsWith('.js')
+      ? !/^(text|application)\/(java|ecma)script\b/i.test(type) || !text.trim() || text.trimStart().startsWith('<') ||
+        (path === '/app.js' && !text.includes('/sw.js?v=' + VERSION))
+      : !type.startsWith('text/html') || !text.includes('/app.js?v=' + VERSION + '"')) {
+      throw Error('Invalid reader asset ' + path);
+    }
+  }
+}
+
+let firstInstall = false;
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    firstInstall = !self.registration.active;
+    const ready = firstInstall ? null : await protectedReaders();
+    // A second registration URL can serve the same build. Never stage
+    // over a live cache, even if a later verification would reject the job.
+    if (ready && (await caches.keys()).some(n => n === SHELL_CACHE || n === DATA_CACHE)) {
+      const active = await ask(self.registration.active, 'libraryVersion');
+      if (!active || active === VERSION) throw Error('Cache may still be active');
+    }
+    const shell = await caches.open(SHELL_CACHE);
+    const data = await caches.open(DATA_CACHE);
+    await Promise.all(SHELL_ASSETS.map(async path => {
+      const cache = path.startsWith('/data/') ? data : shell;
+      try { await cache.add(new Request(path, { cache: 'reload' })); }
+      catch (error) {
+        if (startup(path)) throw error;
+        console.warn('[sw] precache miss:', path, error.message);
+      }
+    }));
+    await verifyStartup(shell, data);
+    if (ready) {
+      if (!await sameReaders(ready)) throw Error('Reader changed during install');
       await self.skipWaiting();
-    })()
-  );
+    }
+  })());
 });
 
-self.addEventListener('message', (event) => {
+self.addEventListener('message', event => {
   if (event.data === 'libraryVersion') event.ports[0]?.postMessage(VERSION);
-  // Lets the page request an immediate take-over after a fresh deploy.
-  if (event.data === 'skipWaiting') self.skipWaiting();
+  // Ignore the unconditional skipWaiting message sent by older documents.
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(
-        names
-          .filter((n) => n !== SHELL_CACHE && n !== DATA_CACHE)
-          .map((n) => caches.delete(n))
-      )
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(n => /^ll-(shell|data)-/.test(n) && n !== SHELL_CACHE && n !== DATA_CACHE)
+      .map(n => caches.delete(n)));
+    // Replacements already control their clients. Only claim a safe first visit.
+    if (firstInstall && await protectedReaders().then(sameReaders).catch(() => false)) {
+      await self.clients.claim();
+    }
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -204,14 +290,36 @@ async function cacheFirst(cacheName, req) {
   }
 }
 
+// A first visit can read from the corpus before the worker controls it.
+// Prefer the verified English copy over a newer or shadowed runtime entry.
+async function offlineArticle(cache, req) {
+  const { pathname, search } = new URL(req.url);
+  const id = pathname.match(/^\/data\/([a-z0-9-]+)\.json$/)?.[1];
+  if (!id || (search && search !== '?v=' + encodeURIComponent(VERSION))) return;
+  const catalog = await (await cache.match(catalogPath)).json();
+  const entry = catalog.articles.find(a => a.id === id);
+  if (catalog.version !== VERSION || !entry?.languages.includes('en')) return;
+  const corpus = await (await cache.match(corpusPath)).json();
+  const article = corpus.articles.find(a => a.id === id && a.lang === 'en');
+  if (corpus.version === VERSION && article?.html && article.sourceSha256 === entry.sourceSha256) {
+    return Response.json(article);
+  }
+}
+
 async function networkFirst(cacheName, req, fallback) {
   const cache = await caches.open(cacheName);
   try {
     const res = await fetch(req);
-    if (res && res.ok) cache.put(req, res.clone());
+    // Preserve the verified offline snapshot until the next successful install.
+    if (res.ok && !startup(new URL(req.url).pathname)) cache.put(req, res.clone());
     return res;
   } catch (e) {
-    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cacheName === DATA_CACHE) {
+      const article = await offlineArticle(cache, req).catch(() => null);
+      if (article) return article;
+    }
+    const version = new URL(req.url).searchParams.get('v');
+    const cached = await cache.match(req, { ignoreSearch: cacheName !== DATA_CACHE || !version || version === VERSION });
     if (cached) return cached;
     if (fallback) {
       const fb = await cache.match(fallback);

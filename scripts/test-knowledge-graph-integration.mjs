@@ -15,15 +15,18 @@ test('knowledge graph build, validation, CI, route assets, and styles stay wired
 
   assert.match(packageJson.scripts['graph:build'], /build-knowledge-graph\.mjs/);
   assert.match(packageJson.scripts['ontology:build'], /build-ontology\.mjs/);
-  assert.match(packageJson.scripts.test, /test-knowledge-graph/);
-  assert.match(packageJson.scripts.test, /test-ontology/);
-  assert.match(packageJson.scripts.test, /check-graph\.js/);
-  assert.match(packageJson.scripts.test, /check-ontology\.mjs/);
+  const checks = packageJson.scripts['test:dist'];
+  assert.match(checks, /test-knowledge-graph/);
+  assert.match(checks, /test-ontology/);
+  assert.match(checks, /check-graph\.js/);
+  assert.match(checks, /check-ontology\.mjs/);
   assert.match(build, /writeKnowledgeGraph/);
   assert.match(build, /writeOntology/);
   assert.match(buildTest, /knowledge-graph\.json/);
   assert.match(buildTest, /knowledgeGraphView\.js/);
-  assert.match(workflow, /run: npm (?:run )?test/);
+  const verify = workflow.split('\n  deploy:')[0];
+  assert.match(verify, /run: npm run pages:build[\s\S]*?run: npm run test:dist\s*$/m);
+  assert.doesNotMatch(verify, /run: npm (?:run )?test(?:\s|$)/);
   assert.match(workflow, /pull_request:[\s\S]*?- 'docs\/\*\*'/);
   assert.doesNotMatch(workflow, /push:[\s\S]*?- 'docs\/\*\*'[\s\S]*?workflow_dispatch:/);
   assert.doesNotMatch(workflow, /push:[\s\S]*?- 'README\.md'[\s\S]*?workflow_dispatch:/);

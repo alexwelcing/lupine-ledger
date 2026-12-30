@@ -37,16 +37,22 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+      - &runtime
+        name: Check preinstalled Node and npm
+        shell: bash
+        run: |
+          node_version=$(node --version)
+          npm_version=$(npm --version)
+          echo "Node $node_version, npm $npm_version"
+          [[ $node_version =~ ^v24[.][0-9]+[.][0-9]+$ && $npm_version =~ ^11[.][0-9]+[.][0-9]+$ ]] || {
+            echo "::error::Expected Node 24 and npm 11 on the runner"
+            exit 1
+          }
 
       - name: Install dependencies
         run: npm ci
@@ -56,8 +62,8 @@ jobs:
         env:
           LIBRARY_BUILD_VERSION: ${{ github.sha }}
 
-      - name: Test build and knowledge graph
-        run: npm test
+      - name: Test the stamped Pages output
+        run: npm run test:dist
 
       - name: Identify previous production reader for rollback
         if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'library/')
@@ -68,17 +74,15 @@ jobs:
       digest: ${{ steps.reader.outputs.digest }}
     needs: verify
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: npm
+          persist-credentials: false
+
+      - *runtime
 
       - name: Install dependencies
         run: npm ci
@@ -93,15 +97,18 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: node scripts/check-pages.mjs build >> "$GITHUB_OUTPUT"
 
-      - name: Validate deployment secrets
+      - name: Prepare the locked Pages CLI
+        env:
+          WRANGLER_SEND_METRICS: "false"
         run: |
-          miss=0
-          [ -z "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ] && { echo "::error::MISSING SECRET: CLOUDFLARE_ACCOUNT_ID"; miss=1; }
-          [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && { echo "::error::MISSING SECRET: CLOUDFLARE_API_TOKEN"; miss=1; }
-          exit $miss
+          npm ci --prefix scripts/deploy-tools --ignore-scripts
+          node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy --help > /dev/null
 
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy dist --project-name=lupine-ledger --branch="$GITHUB_REF_NAME" --commit-dirty=true
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token}"
+          node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy dist --project-name=lupine-ledger --branch="$GITHUB_REF_NAME" --commit-dirty=true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -116,15 +123,12 @@ jobs:
   readback:
     needs: deploy
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Verify the production Library against the uploaded build
         run: node scripts/check-pages.mjs verify
         env:

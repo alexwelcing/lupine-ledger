@@ -53,14 +53,17 @@ assertExists('researchActivityView.js', 'research activity view');
 assertExists('researchActivity.js', 'public activity contract');
 assertExists('researchActivityConfig.js', 'public activity endpoint');
 assertExists('styles.css', 'styles.css');
-assertExists('sw.js', 'service worker');
+const sw = assertExists('sw.js', 'service worker') ? fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8') : '';
+const shell = sw.match(/const SHELL_ASSETS = (\[[\s\S]*?\]);/)?.[1] || '';
+// Every precached module is required when a replacement worker installs.
+for (const [, file] of shell.matchAll(/'\/([^']+\.js)'/g)) {
+  if (assertExists(file, 'offline reader module') && !fs.statSync(path.join(DIST, file)).size) {
+    errors.push(`empty offline reader module: ${file}`);
+  }
+}
 for (const module of ['publicSearch.js', 'publicActivityStore.js', 'publicResearchView.js', 'readerPassage.js']) {
   assertExists(module, 'public search/research dependency');
-  if (fs.existsSync(path.join(DIST, 'sw.js'))) {
-    const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
-    const shell = sw.match(/const SHELL_ASSETS = (\[[\s\S]*?\]);/)?.[1] || '';
-    if (!shell.includes(`'/${module}'`)) errors.push(`public module absent from shell precache: ${module}`);
-  }
+  if (!shell.includes(`'/${module}'`)) errors.push(`public module absent from shell precache: ${module}`);
 }
 
 // ── SEO / metadata ──

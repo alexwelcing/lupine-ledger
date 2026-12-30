@@ -16,7 +16,11 @@ const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'u
 
 test('canonical npm test builds dist before post-build checks', () => {
   const packageJson = JSON.parse(read('package.json'));
-  assert.equal(packageJson.scripts.pretest, 'npm run build');
+  const { scripts } = packageJson;
+  assert.equal(scripts.pretest, undefined, 'avoid rebuilding dist via a lifecycle hook');
+  assert.equal(scripts.test, 'npm run build && npm run test:dist');
+  assert.match(scripts['test:dist'], /node --test /);
+  assert.doesNotMatch(scripts['test:dist'], /npm run (?:pages:)?build|node scripts\/build\.js/);
 });
 
 test('ontology provenance is portable and its content hashes verify', () => {
