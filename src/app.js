@@ -826,67 +826,17 @@ window.addEventListener('keydown', (e) => {
 
 applySettings();
 translateStaticDOM();
-const corpusVersion = preloadCorpus(a => STATE.articleCache.set(`${a.id}:${a.lang}`, a))
-  .then(corpus => corpus.version, () => null);
+preloadCorpus(a => STATE.articleCache.set(`${a.id}:${a.lang}`, a)).catch(() => {});
 route();
 
-// The worker URL comes from the page. During rollout its actual bytes can
-// belong to a different build, so ask the claiming worker for its own version.
-function workerVersion(worker) {
-  return new Promise(resolve => {
-    const { port1, port2 } = new MessageChannel();
-    const timeout = setTimeout(() => finish(null), 3000);
-    function finish(version) {
-      clearTimeout(timeout);
-      port1.close();
-      resolve(version);
-    }
-    port1.onmessage = event => finish(event.data);
-    try { worker.postMessage('libraryVersion', [port2]); }
-    catch { finish(null); }
-  });
-}
-
-// A first install claims the page already on screen. Reloading that document
-// can cancel a citation the reader has just opened. Keep the one-time reload
-// for replacements, mixed releases and workers that cannot confirm their build.
 if ('serviceWorker' in navigator) {
-  let firstClaim = !navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', async () => {
-    const worker = navigator.serviceWorker.controller;
-    const initial = firstClaim;
-    firstClaim = false;
-    if (initial && worker && new URL(import.meta.url).searchParams.get('v') === '__VERSION__') {
-      const version = await workerVersion(worker).catch(() => null);
-      if (version === '__VERSION__' && (await corpusVersion) === version &&
-          (!STATE.manifest || STATE.manifest.version === version)) {
-        // The first article request preceded control. Warm its standalone
-        // JSON link through the worker without replacing the open document.
-        const id = STATE.currentId;
-        if (!reloaded && STATE.view === 'reader' && STATE.manifest?.articles.some(a => a.id === id)) {
-          fetch(`/data/${encodeURIComponent(id)}.json${articleVersionQuery()}`).catch(() => {});
-        }
-        return;
-      }
-    }
-    if (reloaded) return;
-    reloaded = true;
-    location.reload();
-  });
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register(`/sw.js?v=__VERSION__`);
-      const promote = (sw) => {
-        if (!sw) return;
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-            sw.postMessage('skipWaiting');
-          }
-        });
-      };
-      promote(reg.installing);
-      reg.addEventListener('updatefound', () => promote(reg.installing));
-    } catch {}
+      // Reuse the registration even when new bytes arrived under an older URL.
+      // Never reload a document on takeover. The next visit gets the new app.
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) await navigator.serviceWorker.register('/sw.js?v=__VERSION__');
+      else if (!registration.installing && !registration.waiting) await registration.update();
+    } catch { /* Offline or another reader is still using the previous release. */ }
   });
 }

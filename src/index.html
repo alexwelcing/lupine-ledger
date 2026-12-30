@@ -157,6 +157,23 @@
     <button id="settings-close" class="close-btn" data-i18n="settings.done">Done</button>
   </dialog>
 
+  <script>
+    // HTML is network-first. A cached app.js may still reload on any takeover.
+    // Shield only the worker this document has acknowledged, before app.js runs.
+    if ('serviceWorker' in navigator) {
+      const workers = navigator.serviceWorker;
+      const acknowledged = new WeakSet();
+      workers.addEventListener('controllerchange', event => {
+        if (acknowledged.has(workers.controller)) event.stopImmediatePropagation();
+      }, true);
+      workers.addEventListener('message', event => {
+        if (event.data !== 'library:prepare-update' || !event.source || !event.ports[0]) return;
+        acknowledged.add(event.source);
+        event.ports[0].postMessage(true);
+      });
+      workers.startMessages?.();
+    }
+  </script>
   <script src="/app.js?v=__VERSION__" type="module"></script>
 </body>
 </html>

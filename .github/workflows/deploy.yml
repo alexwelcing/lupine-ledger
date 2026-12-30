@@ -57,7 +57,8 @@ jobs:
           LIBRARY_BUILD_VERSION: ${{ github.sha }}
 
       - name: Test build and knowledge graph
-        run: npm test
+        # Test the stamped Pages output once. Local npm test still builds first.
+        run: npm test --ignore-scripts
 
       - name: Identify previous production reader for rollback
         if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'library/')
