@@ -49,7 +49,7 @@ jobs:
           node_version=$(node --version)
           npm_version=$(npm --version)
           echo "Node $node_version, npm $npm_version"
-          [[ "$node_version" == v24.* && "$npm_version" == 11.* ]] || {
+          [[ $node_version =~ ^v24[.][0-9]+[.][0-9]+$ && $npm_version =~ ^11[.][0-9]+[.][0-9]+$ ]] || {
             echo "::error::Expected Node 24 and npm 11 on the runner"
             exit 1
           }
