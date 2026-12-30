@@ -43,12 +43,24 @@ Required deployment secrets are `CLOUDFLARE_ACCOUNT_ID` and
 CI uses the committed article bundle when the sibling is absent. Set
 `REQUIRE_LIBRARY_CONTENT_EXPORT=1` when a local release must consume that export.
 
-For an authorized direct production release, build first:
+Only the deployment job needs Wrangler. It prepares a separate locked copy
+with install scripts disabled and checks the CLI before the upload step
+receives the Cloudflare variables. Routine reader builds skip this tool.
+
+For an authorized manual release, use Node 24 and npm 11 as in CI. Prepare
+the output and CLI from the repository root with the Cloudflare variables unset.
 
 ```sh
 npm ci
 npm run pages:build
 npm run test:dist
+npm ci --prefix scripts/deploy-tools --ignore-scripts
+node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy --help
+```
+
+Then use the existing deployment credentials only for the upload.
+
+```sh
 npm run pages:deploy
 ```
 

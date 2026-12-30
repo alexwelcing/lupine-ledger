@@ -79,6 +79,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - *runtime
 
@@ -95,15 +97,18 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: node scripts/check-pages.mjs build >> "$GITHUB_OUTPUT"
 
-      - name: Validate deployment secrets
+      - name: Prepare the locked Pages CLI
+        env:
+          WRANGLER_SEND_METRICS: "false"
         run: |
-          miss=0
-          [ -z "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ] && { echo "::error::MISSING SECRET: CLOUDFLARE_ACCOUNT_ID"; miss=1; }
-          [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && { echo "::error::MISSING SECRET: CLOUDFLARE_API_TOKEN"; miss=1; }
-          exit $miss
+          npm ci --prefix scripts/deploy-tools --ignore-scripts
+          node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy --help > /dev/null
 
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy dist --project-name=lupine-ledger --branch="$GITHUB_REF_NAME" --commit-dirty=true
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token}"
+          node scripts/deploy-tools/node_modules/wrangler/bin/wrangler.js pages deploy dist --project-name=lupine-ledger --branch="$GITHUB_REF_NAME" --commit-dirty=true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
