@@ -37,16 +37,22 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+      - &runtime
+        name: Check preinstalled Node and npm
+        shell: bash
+        run: |
+          node_version=$(node --version)
+          npm_version=$(npm --version)
+          echo "Node $node_version, npm $npm_version"
+          [[ "$node_version" == v24.* && "$npm_version" == 11.* ]] || {
+            echo "::error::Expected Node 24 and npm 11 on the runner"
+            exit 1
+          }
 
       - name: Install dependencies
         run: npm ci
@@ -68,17 +74,13 @@ jobs:
       digest: ${{ steps.reader.outputs.digest }}
     needs: verify
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+      - *runtime
 
       - name: Install dependencies
         run: npm ci
@@ -116,15 +118,12 @@ jobs:
   readback:
     needs: deploy
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Verify the production Library against the uploaded build
         run: node scripts/check-pages.mjs verify
         env:
