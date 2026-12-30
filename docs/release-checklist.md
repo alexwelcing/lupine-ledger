@@ -37,7 +37,9 @@ npm run test:dist
 - [ ] The live public feed is independently verified and permits the Library origin.
 - [ ] Article routes, source links and home activity work on the public domain.
 - [ ] Canonical URLs, robots, sitemap, agent guide and cross-site links use `.science`.
-- [ ] Deploy telemetry reports the correct service and commit.
+- [ ] Record the deploy telemetry response or warning separately from readback.
+      Treat delivery as unverified unless the receiver confirms the service,
+      run ID and commit.
 - [ ] The prior Pages deployment is identified for rollback.
 
 A public Library deployment and a live feed import are separate operations.

@@ -83,9 +83,25 @@ curl -fsS https://library.lupine.science/data/research-activity.json
 Check the expected build version, reviewed record IDs and source dates; open the
 home page on desktop and mobile; test an article link and a source link. Confirm
 the live activity API is reachable with CORS from the public domain. A successful
-site build does not prove the live feed has been imported. `/ops/report` receives
-non-blocking deploy telemetry; a telemetry failure does not establish a failed
-deployment.
+site build does not prove the live feed has been imported.
+
+## Deploy telemetry
+
+The last deploy step attempts one anonymous POST to Glim’s `/ops/report` for
+deployment history and its operations graph. This includes branch deployments
+and failed deploy jobs. The status is the job status before readback.
+`started_at` records when the report was prepared.
+
+Check the deploy summary and warnings. The reporter waits up to five seconds,
+follows no redirects and expects a 2xx JSON reply with boolean `reported: true`
+and no error field. Even that reply leaves storage and downstream visibility
+unverified. Other outcomes raise a warning and a nonblocking step failure.
+The deploy result and production readback retain their own checks.
+
+For an unconfirmed report, give the Glim owner the run ID, service, commit
+and HTTP status if available. Ask them to confirm the record and the approved
+reporting path. A timeout can occur after a write. Avoid repeating a deployment
+to resend telemetry. Keep response bodies and credentials out of reports.
 
 ## Rollback
 

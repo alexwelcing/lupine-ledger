@@ -115,10 +115,55 @@ jobs:
 
       - name: Report deploy status
         if: always()
+        continue-on-error: true
+        env:
+          DEPLOY_STATUS: ${{ job.status }}
         run: |
-          curl -X POST https://glim-think-v1.aw-ab5.workers.dev/ops/report \
-            -H "Content-Type: application/json" \
-            -d "{\"repo\":\"$GITHUB_REPOSITORY\",\"workflow\":\"$GITHUB_WORKFLOW\",\"run_id\":\"$GITHUB_RUN_ID\",\"status\":\"${{ job.status }}\",\"commit_sha\":\"$GITHUB_SHA\",\"branch\":\"$GITHUB_REF_NAME\",\"service\":\"library.lupine.science\",\"platform\":\"cloudflare-pages\",\"run_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\",\"started_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" || true
+          # Keep reporting available even if checkout or the build failed.
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          const env = process.env;
+          let result = 'No HTTP response';
+          let acknowledged = false;
+          try {
+            const response = await fetch('https://glim-think-v1.aw-ab5.workers.dev/ops/report', {
+              method: 'POST', redirect: 'manual', credentials: 'omit',
+              signal: AbortSignal.timeout(5000),
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                repo: env.GITHUB_REPOSITORY, workflow: env.GITHUB_WORKFLOW, run_id: env.GITHUB_RUN_ID,
+                status: env.DEPLOY_STATUS, commit_sha: env.GITHUB_SHA, branch: env.GITHUB_REF_NAME,
+                service: 'library.lupine.science', platform: 'cloudflare-pages',
+                run_url: env.GITHUB_SERVER_URL + '/' + env.GITHUB_REPOSITORY + '/actions/runs/' + env.GITHUB_RUN_ID,
+                started_at: new Date().toISOString().slice(0, 19) + 'Z',
+              }),
+            });
+            result = 'HTTP ' + response.status;
+            if (response.ok && /^application\/json(?:;|$)/i.test(response.headers.get('content-type'))) {
+              let bytes = Buffer.alloc(0);
+              for await (const chunk of response.body ?? []) {
+                if (bytes.length + chunk.length > 4096) throw new Error();
+                bytes = Buffer.concat([bytes, chunk]);
+              }
+              const reply = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+              acknowledged = reply?.reported === true && !Object.hasOwn(reply, 'error');
+            } else {
+              await response.body?.cancel();
+            }
+          } catch {
+            // Never print error details, response bodies, or request metadata.
+          }
+          const message = acknowledged
+            ? result + ' with reported=true. Delivery remains unverified.'
+            : result + '. Deploy telemetry unconfirmed. Check reporting with the Glim owner.';
+          console.log(acknowledged ? message : '::warning title=Deploy telemetry unconfirmed::' + message);
+          if (!acknowledged) process.exitCode = 1;
+          try {
+            appendFileSync(env.GITHUB_STEP_SUMMARY, '**Deploy telemetry** — ' + message + '\n');
+          } catch {
+            console.log('::warning::Unable to write the deploy telemetry summary. See this step above.');
+          }
+          NODE
 
   readback:
     needs: deploy
