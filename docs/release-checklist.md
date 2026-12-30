@@ -17,7 +17,7 @@ Production: `library.lupine.science`, Cloudflare Pages project `lupine-ledger`.
 ```sh
 npm ci
 npm run pages:build
-npm test
+npm run test:dist
 ```
 
 - [ ] Article and activity contract verification passes.

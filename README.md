@@ -48,18 +48,33 @@ specific commit, size, digest and inclusion flag. A build never fetches those
 source files. Any future change to the pinned inputs needs a reviewed file
 list and a new versioned path.
 
-## Quick start
+## Check an article bundle
 
-Site builds and tests use Node 22+ and Python 3.11+ on PATH.
+With Node 22+ already on PATH, run this from the repository root. It checks
+the committed manifest, source revision metadata, file sizes, SHA-256 hashes
+and public activity data offline. It needs no npm packages or Rhizo checkout.
 
-```bash
+```sh
+node scripts/verify-content.mjs
+```
+
+To check a proposed export in place, set `LIBRARY_CONTENT_BUNDLE` to its
+directory. This leaves the checked-in articles untouched. The activity check
+still uses Ledger’s own snapshot.
+
+## Develop the reader
+
+Site builds and tests use Node 22+, npm, Python 3.11+ and Git. Start with
+the committed articles. Only [refresh the export](docs/operations.md#local-development-and-content-refresh)
+when publishing a reviewed content change.
+
+```sh
 npm ci
-npm run content:sync    # copy ../lupine-rhizo/exports/library-content/latest
-npm run content:verify  # schema, provenance, byte counts and SHA-256 hashes
 npm run dev             # build and serve at http://localhost:5173
 ```
 
-Checks: `npm run verify` and `npm test`.
+Run `npm test` for a fresh build and tests. After a Pages build, use
+`npm run test:dist` to test that exact output without rebuilding.
 
 ## More
 

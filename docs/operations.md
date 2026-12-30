@@ -6,21 +6,23 @@ reviewed public activity feed; Ledger owns their reader and presentation.
 
 ## Local development and content refresh
 
-Use Git Bash for Node commands on Windows.
+For content review alone, use [the offline bundle check](../README.md#check-an-article-bundle).
+To develop the reader, use Git Bash on Windows and run the following from
+a checkout with the committed articles.
 
 ```sh
 npm ci
-npm run content:sync
-npm run verify
+npm run content:verify
 npm test
-npm run dev
+node scripts/serve.js
 ```
 
 The local reader is `http://localhost:5173`. Check shelves, search, representative
 articles, reader settings, activity states and the service worker. The activity
 panel must remain useful when its public endpoint is unavailable.
 
-`content:sync` copies the science export from
+Only when refreshing content, run `npm run content:sync` before checking it.
+This replaces `content/latest/` with the science export from
 `../lupine-rhizo/exports/library-content/latest`. Set `SCIENCE_REPO` or
 `LIBRARY_CONTENT_EXPORT` to select another reviewed export. Do not hand-edit
 `content/latest/` to change claims; regenerate it from Rhizo. The reviewed
@@ -29,9 +31,11 @@ See [activity operations](research-activity.md) for configuration and freshness.
 
 ## Cloudflare Pages deployment
 
-`.github/workflows/deploy.yml` runs `npm run pages:build` and `npm test` before
-deployment. Main pushes affecting deployable files and explicit workflow
-dispatches can deploy; pull requests verify without deployment credentials.
+The GitHub verify job uses the Ubuntu 26.04 image’s Node 24 and npm 11.
+It runs `npm ci`, `npm run pages:build` and `npm run test:dist` in a fresh
+checkout. Deployment builds separately from the same revision.
+Main pushes affecting deployable files and explicit workflow dispatches can
+deploy. Pull requests verify without deployment credentials.
 Required deployment secrets are `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`.
 
@@ -44,7 +48,7 @@ For an authorized direct production release, build first:
 ```sh
 npm ci
 npm run pages:build
-npm test
+npm run test:dist
 npm run pages:deploy
 ```
 
